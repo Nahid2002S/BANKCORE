@@ -115,3 +115,8 @@ will be brought into alignment with this design in the following milestones.
 
 To view the diagram, open the `.puml` file with a PlantUML-compatible editor
 or VS Code PlantUML extension.
+
+### Day 1 — Commit 2: UML-aligned account factory
+- Added `BankManager::createAccount(...)` as the single factory for Savings, Current, and Student account objects.
+- Updated `openAccount(...)` to use the factory instead of constructing each derived account inline.
+- Kept the existing `bool` operation results so the current terminal interface remains compatible.

@@ -43,18 +43,30 @@ Customer* BankManager::registerCustomer(const std::string& name, const std::stri
     return newCustomer;
 }
 
+BankAccount* BankManager::createAccount(int accountType, const std::string& accountNumber,
+                                       int customerId, double openingBalance) const {
+    // Account type codes: 1 = Savings, 2 = Current, 3 = Student.
+    if (accountType == 1) {
+        return new SavingsAccount(accountNumber, customerId, openingBalance);
+    }
+    if (accountType == 2) {
+        return new CurrentAccount(accountNumber, customerId, openingBalance);
+    }
+    if (accountType == 3) {
+        return new StudentAccount(accountNumber, customerId, openingBalance);
+    }
+    return nullptr;
+}
+
 bool BankManager::openAccount(int customerId, int accountType, double openingBalance) {
     Customer* owner = findCustomer(customerId);
     if (owner == nullptr || accountCount >= 100 || owner->getAccountCount() >= 5 ||
         openingBalance < 0.0) return false;
 
-    const std::string number = std::to_string(nextAccountNumber++);
-    BankAccount* newAccount = nullptr;
-
-    if (accountType == 1) newAccount = new SavingsAccount(number, customerId, openingBalance);
-    else if (accountType == 2) newAccount = new CurrentAccount(number, customerId, openingBalance);
-    else if (accountType == 3) newAccount = new StudentAccount(number, customerId, openingBalance);
-    else return false;
+    const std::string number = std::to_string(nextAccountNumber);
+    BankAccount* newAccount = createAccount(accountType, number, customerId, openingBalance);
+    if (newAccount == nullptr) return false;
+    ++nextAccountNumber;
 
     if (!owner->addAccountNumber(number)) {
         delete newAccount;

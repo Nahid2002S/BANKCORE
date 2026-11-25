@@ -26,6 +26,9 @@ public:
 
     Customer* registerCustomer(const std::string& name, const std::string& phone,
                               const std::string& email, const std::string& address);
+    // Factory used by openAccount; keeps account-type construction in one place.
+    BankAccount* createAccount(int accountType, const std::string& accountNumber,
+                               int customerId, double openingBalance) const;
     bool openAccount(int customerId, int accountType, double openingBalance);
     Customer* findCustomer(int customerId);
     BankAccount* findAccount(const std::string& accountNumber);
