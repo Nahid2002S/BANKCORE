@@ -1,0 +1,161 @@
+@startuml BANKCORE_UML_v7
+title BANKCORE - Bank Account Management System\nC++17 Terminal Banking System
+skinparam classAttributeIconSize 0
+hide empty members
+
+enum AccountStatus {
+  ACTIVE
+  FROZEN
+  CLOSED
+}
+enum TransactionType {
+  DEPOSIT
+  WITHDRAWAL
+  TRANSFER
+}
+enum UserRole {
+  ADMIN
+  CUSTOMER
+}
+
+class Customer {
+  - customerId : int
+  - fullName : string
+  - phone : string
+  - email : string
+  - address : string
+  - accountNumbers : string[5]
+  - accountCount : int
+  + Customer()
+  + Customer(id, name, phone, email, address)
+  + getCustomerId() : int
+  + getName() : string
+  + addAccountNumber(number) : bool
+  + removeAccountNumber(number) : bool
+  + viewAccounts() : void
+}
+
+class BankManager {
+  - customers : Customer[50]
+  - accounts : BankAccount*[100]
+  - customerCount : int
+  - accountCount : int
+  - nextCustomerId : int
+  - nextAccountNumber : long
+  + BankManager()
+  + ~BankManager()
+  + registerCustomer(details) : Customer*
+  + createAccount(type, number, customerId, balance) : BankAccount*
+  + openAccount(customerId, type, openingBalance) : void
+  + findCustomer(id) : Customer*
+  + findAccount(number) : BankAccount*
+  + deposit(number, amount) : void
+  + withdraw(number, amount) : void
+  + transfer(from, to, amount) : void
+  + closeAccount(number) : bool
+  + loadData(manager) : bool
+  + dailyReport() : void
+}
+
+abstract class BankAccount {
+  # accountNumber : string
+  # balance : double
+  # status : AccountStatus
+  # ownerCustomerId : int
+  # transactions : Transaction[100]
+  # transactionCount : int
+  + ~BankAccount()
+  + deposit(amount) : bool
+  {abstract} + withdraw(amount) : bool
+  {abstract} + getAccountType() : string
+  + freeze() : void
+  + activate() : void
+}
+
+class SavingsAccount {
+  - interestRate : double
+  - minimumBalance : double
+  + withdraw(amount) : bool
+  + getAccountType() : string
+  + calculateInterest() : double
+}
+class CurrentAccount {
+  - overdraftLimit : double
+  - monthlyFee : double
+  + withdraw(amount) : bool
+  + getAccountType() : string
+  + applyMonthlyFee() : void
+}
+class StudentAccount {
+  - studentId : string
+  - dailyWithdrawalLimit : double
+  + withdraw(amount) : bool
+  + getAccountType() : string
+  + resetDailyLimit() : void
+}
+
+class Transaction {
+  - transactionId : string
+  - type : TransactionType
+  - amount : double
+  - dateTime : string
+  - sourceAccount : string
+  - destinationAccount : string
+  - balanceAfter : double
+  + Transaction()
+  + getReceipt() : string
+}
+
+class Authentication {
+  - username : string
+  - passwordHash : string
+  - role : UserRole
+  - customerId : int
+  - failedAttempts : int
+  + login(username, password) : bool
+  + logout() : void
+  + verifyPIN(pin) : bool
+  + changePassword(old, new) : bool
+  + isAdmin() : bool
+}
+
+class FileManager {
+  - customerFile : string
+  - accountFile : string
+  - transactionFile : string
+  + saveCustomers(customers, count) : bool
+  + loadCustomers(customers, maxCount) : int
+  + saveAccounts(accounts, count) : bool
+  + loadAccounts(accounts, maxCount) : int
+  + appendTransaction(transaction) : bool
+  + backupData() : bool
+}
+
+class BankException {
+  - message : string
+  + BankException(msg)
+  + what() : const char*
+}
+class InsufficientFundsException
+class AccountFrozenException
+class InvalidAmountException
+class AccountNotFoundException
+class FileException
+
+BankAccount <|-- SavingsAccount
+BankAccount <|-- CurrentAccount
+BankAccount <|-- StudentAccount
+BankException <|-- InsufficientFundsException
+BankException <|-- AccountFrozenException
+BankException <|-- InvalidAmountException
+BankException <|-- AccountNotFoundException
+BankException <|-- FileException
+
+BankManager "1" o-- "0..50" Customer : manages
+BankManager "1" *-- "0..100" BankAccount : owns
+BankAccount "1" *-- "0..100" Transaction : records
+BankManager ..> FileManager : persists data
+BankManager ..> BankException : throws
+Authentication ..> UserRole
+Customer ..> BankManager : customer relationship
+@enduml

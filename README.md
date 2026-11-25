@@ -104,3 +104,14 @@ This is an initial project milestone, not a completed banking application.
 - **Abstraction:** BankAccount is abstract and defines pure virtual operations.
 - **Polymorphism:** BankAccount pointers call overridden derived-class functions.
 - **Composition/ownership:** BankManager owns dynamically allocated account objects and deletes them in its destructor.
+
+
+## UML Design (Day 1, Commit 1)
+
+The project class design is documented in `UML/BANKCORE_UML_v7.puml`.
+It records the planned classes, attributes, operations, inheritance, and
+relationships for the final BANKCORE implementation. The C++ implementation
+will be brought into alignment with this design in the following milestones.
+
+To view the diagram, open the `.puml` file with a PlantUML-compatible editor
+or VS Code PlantUML extension.
