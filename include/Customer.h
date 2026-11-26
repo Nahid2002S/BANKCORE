@@ -22,6 +22,10 @@ public:
 
     int getCustomerId() const;
     std::string getName() const;
+    std::string getPhone() const;
+    std::string getEmail() const;
+    std::string getAddress() const;
+    bool hasAccountNumber(const std::string& number) const;
     int getAccountCount() const;
     std::string getAccountNumber(int index) const;
     bool addAccountNumber(const std::string& number);

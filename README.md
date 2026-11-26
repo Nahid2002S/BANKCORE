@@ -66,7 +66,7 @@ This is a classroom demonstration credential only. Passwords are not securely ha
 ## Initial features
 
 - Administrator login
-- Customer registration and lookup
+- Customer registration, lookup by ID/phone/email, profile updates, and safe removal
 - Savings, Current, and Student account creation
 - Deposits, withdrawals, and transfers
 - Customer/account listing and daily summary report
@@ -120,3 +120,12 @@ or VS Code PlantUML extension.
 - Added `BankManager::createAccount(...)` as the single factory for Savings, Current, and Student account objects.
 - Updated `openAccount(...)` to use the factory instead of constructing each derived account inline.
 - Kept the existing `bool` operation results so the current terminal interface remains compatible.
+
+
+### Day 2 — Commit 1: Customer management and ownership
+- Added customer contact getters and account-number membership checks.
+- Added customer lookup by phone and email, with duplicate contact prevention during registration.
+- Added customer profile updates with validation while preserving linked account numbers.
+- Added safe customer removal; a customer cannot be removed while they own accounts.
+- Added terminal menu actions for updating and removing customers.
+- Account opening continues to link each new account number to its owner, and account closing removes that link.

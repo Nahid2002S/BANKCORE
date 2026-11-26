@@ -10,6 +10,16 @@ Customer::Customer(int id, const std::string& name, const std::string& phoneNumb
 
 int Customer::getCustomerId() const { return customerId; }
 std::string Customer::getName() const { return fullName; }
+std::string Customer::getPhone() const { return phone; }
+std::string Customer::getEmail() const { return email; }
+std::string Customer::getAddress() const { return address; }
+
+bool Customer::hasAccountNumber(const std::string& number) const {
+    for (int i = 0; i < accountCount; ++i) {
+        if (accountNumbers[i] == number) return true;
+    }
+    return false;
+}
 int Customer::getAccountCount() const { return accountCount; }
 
 std::string Customer::getAccountNumber(int index) const {
@@ -18,7 +28,7 @@ std::string Customer::getAccountNumber(int index) const {
 }
 
 bool Customer::addAccountNumber(const std::string& number) {
-    if (accountCount >= 5) return false;
+    if (number.empty() || accountCount >= 5 || hasAccountNumber(number)) return false;
     accountNumbers[accountCount++] = number;
     return true;
 }
@@ -37,7 +47,9 @@ bool Customer::removeAccountNumber(const std::string& number) {
 }
 
 void Customer::viewAccounts() const {
-    std::cout << "Customer #" << customerId << " - " << fullName << '\n';
+    std::cout << "Customer #" << customerId << " - " << fullName << '\n'
+              << "Phone: " << phone << "\nEmail: " << email
+              << "\nAddress: " << address << '\n';
     for (int i = 0; i < accountCount; ++i) {
         std::cout << "  " << accountNumbers[i] << '\n';
     }

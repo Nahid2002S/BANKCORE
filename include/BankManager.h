@@ -31,6 +31,11 @@ public:
                                int customerId, double openingBalance) const;
     bool openAccount(int customerId, int accountType, double openingBalance);
     Customer* findCustomer(int customerId);
+    Customer* findCustomerByPhone(const std::string& phone);
+    Customer* findCustomerByEmail(const std::string& email);
+    bool updateCustomer(int customerId, const std::string& name, const std::string& phone,
+                        const std::string& email, const std::string& address);
+    bool removeCustomer(int customerId);
     BankAccount* findAccount(const std::string& accountNumber);
     bool deposit(const std::string& accountNumber, double amount);
     bool withdraw(const std::string& accountNumber, double amount);

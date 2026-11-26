@@ -61,7 +61,8 @@ int main() {
             std::cout << "\n--------------- MAIN MENU -----------------\n"
                       << "1. Register customer\n2. Open account\n3. Deposit\n4. Withdraw\n"
                       << "5. Transfer\n6. Find customer\n7. List customers\n"
-                      << "8. List accounts\n9. Daily report\n0. Exit\nSelect: ";
+                      << "8. List accounts\n9. Daily report\n10. Update customer\n"
+                      << "11. Remove customer\n0. Exit\nSelect: ";
 
             if (!(std::cin >> choice)) {
                 clearInputLine();
@@ -124,6 +125,22 @@ int main() {
                     bank.listAccounts();
                 } else if (choice == 9) {
                     bank.generateDailyReport();
+                } else if (choice == 10) {
+                    int customerId;
+                    if (!readInteger("Customer ID to update: ", customerId)) continue;
+                    std::string name, phone, email, address;
+                    std::cout << "New full name: "; std::getline(std::cin, name);
+                    std::cout << "New phone: "; std::getline(std::cin, phone);
+                    std::cout << "New email: "; std::getline(std::cin, email);
+                    std::cout << "New address: "; std::getline(std::cin, address);
+                    std::cout << (bank.updateCustomer(customerId, name, phone, email, address)
+                                  ? "Customer updated.\n" : "Update rejected. Check ID, fields, and duplicate contacts.\n");
+                } else if (choice == 11) {
+                    int customerId;
+                    if (!readInteger("Customer ID to remove: ", customerId)) continue;
+                    std::cout << (bank.removeCustomer(customerId)
+                                  ? "Customer removed.\n"
+                                  : "Removal rejected. Customer may not exist or still owns accounts.\n");
                 } else if (choice == 0) {
                     std::cout << "Thank you for using BANKCORE.\n";
                 } else {

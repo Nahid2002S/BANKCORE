@@ -5,6 +5,7 @@
 #include "StudentAccount.h"
 #include <iomanip>
 #include <iostream>
+#include <cctype>
 
 BankManager::BankManager()
     : customerCount(0), accountCount(0), nextCustomerId(1001),
@@ -35,12 +36,83 @@ BankAccount* BankManager::findAccount(const std::string& number) {
 
 Customer* BankManager::registerCustomer(const std::string& name, const std::string& phone,
                                         const std::string& email, const std::string& address) {
-    if (customerCount >= 50) return nullptr;
+    const auto hasText = [](const std::string& value) {
+        return value.find_first_not_of(" \t\r\n") != std::string::npos;
+    };
+    const auto containsDelimiter = [](const std::string& value) {
+        return value.find('|') != std::string::npos || value.find('\n') != std::string::npos ||
+               value.find('\r') != std::string::npos;
+    };
+    if (customerCount >= 50 || !hasText(name) || !hasText(phone) || !hasText(email) ||
+        !hasText(address) || containsDelimiter(name) || containsDelimiter(phone) ||
+        containsDelimiter(email) || containsDelimiter(address) ||
+        email.find('@') == std::string::npos || email.find('.') == std::string::npos ||
+        findCustomerByPhone(phone) != nullptr || findCustomerByEmail(email) != nullptr) {
+        return nullptr;
+    }
 
-    customers[customerCount] = Customer(nextCustomerId++, name, phone, email, address);
+    customers[customerCount] = Customer(nextCustomerId, name, phone, email, address);
     Customer* newCustomer = &customers[customerCount++];
+    ++nextCustomerId;
     saveAll();
     return newCustomer;
+}
+
+Customer* BankManager::findCustomerByPhone(const std::string& phone) {
+    for (int i = 0; i < customerCount; ++i) {
+        if (customers[i].getPhone() == phone) return &customers[i];
+    }
+    return nullptr;
+}
+
+Customer* BankManager::findCustomerByEmail(const std::string& email) {
+    for (int i = 0; i < customerCount; ++i) {
+        if (customers[i].getEmail() == email) return &customers[i];
+    }
+    return nullptr;
+}
+
+bool BankManager::updateCustomer(int customerId, const std::string& name,
+                                 const std::string& phone, const std::string& email,
+                                 const std::string& address) {
+    Customer* customer = findCustomer(customerId);
+    if (customer == nullptr) return false;
+    const auto hasText = [](const std::string& value) {
+        return value.find_first_not_of(" \t\r\n") != std::string::npos;
+    };
+    const auto containsDelimiter = [](const std::string& value) {
+        return value.find('|') != std::string::npos || value.find('\n') != std::string::npos ||
+               value.find('\r') != std::string::npos;
+    };
+    Customer* phoneOwner = findCustomerByPhone(phone);
+    Customer* emailOwner = findCustomerByEmail(email);
+    if (!hasText(name) || !hasText(phone) || !hasText(email) || !hasText(address) ||
+        containsDelimiter(name) || containsDelimiter(phone) || containsDelimiter(email) ||
+        containsDelimiter(address) || email.find('@') == std::string::npos ||
+        email.find('.') == std::string::npos || (phoneOwner && phoneOwner != customer) ||
+        (emailOwner && emailOwner != customer)) return false;
+
+    // Rebuild the record so private fields remain encapsulated behind the class API.
+    Customer updated(customerId, name, phone, email, address);
+    for (int i = 0; i < customer->getAccountCount(); ++i) {
+        updated.addAccountNumber(customer->getAccountNumber(i));
+    }
+    *customer = updated;
+    saveAll();
+    return true;
+}
+
+bool BankManager::removeCustomer(int customerId) {
+    for (int i = 0; i < customerCount; ++i) {
+        if (customers[i].getCustomerId() == customerId) {
+            if (customers[i].getAccountCount() != 0) return false;
+            for (int j = i; j < customerCount - 1; ++j) customers[j] = customers[j + 1];
+            customers[--customerCount] = Customer();
+            saveAll();
+            return true;
+        }
+    }
+    return false;
 }
 
 BankAccount* BankManager::createAccount(int accountType, const std::string& accountNumber,
