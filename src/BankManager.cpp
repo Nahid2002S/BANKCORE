@@ -224,7 +224,25 @@ bool BankManager::loadData(FileManager& manager) {
         }
     }
 
-    // Account object reconstruction is intentionally left for the next milestone.
+    accountCount = manager.loadAccounts(accounts, 100);
+    nextAccountNumber = 10000001;
+    for (int i = 0; i < accountCount; ++i) {
+        if (accounts[i] == nullptr) continue;
+        Customer* owner = findCustomer(accounts[i]->getOwnerCustomerId());
+        if (owner == nullptr || !owner->addAccountNumber(accounts[i]->getAccountNumber())) {
+            delete accounts[i];
+            for (int j = i; j < accountCount - 1; ++j) accounts[j] = accounts[j + 1];
+            accounts[--accountCount] = nullptr;
+            --i;
+            continue;
+        }
+        try {
+            const long loadedNumber = std::stol(accounts[i]->getAccountNumber());
+            if (loadedNumber >= nextAccountNumber) nextAccountNumber = loadedNumber + 1;
+        } catch (const std::exception&) {
+            // Keep the default sequence if a legacy account number is non-numeric.
+        }
+    }
     return true;
 }
 

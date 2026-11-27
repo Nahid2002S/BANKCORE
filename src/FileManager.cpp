@@ -1,5 +1,8 @@
 #include "FileManager.h"
 #include "BankException.h"
+#include "SavingsAccount.h"
+#include "CurrentAccount.h"
+#include "StudentAccount.h"
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -61,14 +64,38 @@ bool FileManager::saveAccounts(BankAccount* accounts[], int count) const {
 }
 
 int FileManager::loadAccounts(BankAccount* accounts[], int maxCount) const {
-    // Initial milestone only: account records are counted, not yet reconstructed.
-    (void)accounts;
     std::ifstream file(accountFile);
     if (!file) return 0;
 
     int count = 0;
     std::string line;
-    while (count < maxCount && std::getline(file, line)) ++count;
+    while (count < maxCount && std::getline(file, line)) {
+        std::stringstream stream(line);
+        std::string type, number, ownerText, balanceText, statusText;
+        if (!std::getline(stream, type, '|') || !std::getline(stream, number, '|') ||
+            !std::getline(stream, ownerText, '|') || !std::getline(stream, balanceText, '|') ||
+            !std::getline(stream, statusText, '|')) continue;
+
+        try {
+            const int ownerId = std::stoi(ownerText);
+            const double balance = std::stod(balanceText);
+            const int status = std::stoi(statusText);
+            if (number.empty() || balance < 0.0 || status < 0 || status > 2) continue;
+
+            BankAccount* account = nullptr;
+            if (type == "Savings") account = new SavingsAccount(number, ownerId, balance);
+            else if (type == "Current") account = new CurrentAccount(number, ownerId, balance);
+            else if (type == "Student") account = new StudentAccount(number, ownerId, balance);
+            if (account == nullptr || status == static_cast<int>(AccountStatus::CLOSED)) {
+                delete account;
+                continue;
+            }
+            if (status == static_cast<int>(AccountStatus::FROZEN)) account->freeze();
+            accounts[count++] = account;
+        } catch (const std::exception&) {
+            // Ignore malformed records and continue loading valid accounts.
+        }
+    }
     return count;
 }
 

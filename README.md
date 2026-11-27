@@ -69,20 +69,20 @@ This is a classroom demonstration credential only. Passwords are not securely ha
 - Customer registration, lookup by ID/phone/email, profile updates, and safe removal
 - Savings, Current, and Student account creation
 - Deposits, withdrawals, and transfers
-- Customer/account listing and daily summary report
+- Customer/account listing, zero-balance account closure, and daily summary report
 - Abstract `BankAccount` base class and derived account classes
 - Virtual functions and runtime polymorphism
 - Custom exception hierarchy
 - Fixed-size arrays and explicit capacity limits
-- Initial customer/account file-writing and customer-file loading
+- Customer and polymorphic account persistence, including account status and ownership restoration
 
 ## Known limitations — important
 
 This is an initial project milestone, not a completed banking application.
 
 - Customer records are loaded from `data/customers.txt`.
-- Account records can be saved, but `loadAccounts()` currently counts saved records; it does **not** reconstruct derived account objects.
-- Customer-to-account relationships are not restored after restarting because the current customer file format does not save those account-number links.
+- Customer-to-account links are rebuilt from the account records when the application starts. Account type, owner ID, balance, and ACTIVE/FROZEN status are restored.
+- Existing account records with unknown types or malformed fields are skipped during loading.
 - Transaction objects are kept in each account's in-memory fixed array, but central transaction-file integration is not yet connected to every banking operation.
 - The StudentAccount currently uses a placeholder student ID (`STUDENT`).
 - Authentication uses a demonstration plain-text password.
@@ -90,12 +90,10 @@ This is an initial project milestone, not a completed banking application.
 
 ## Suggested next milestones
 
-1. Implement full account deserialization using the saved account type and restore derived account objects.
-2. Persist and restore customer-account relationships, account status, and account-number counters.
-3. Connect all successful deposits, withdrawals, and both sides of transfers to the transaction log.
-4. Improve transaction rollback so a failed transfer leaves both balances and transaction histories unchanged.
-5. Add stronger input validation and test invalid files, malformed records, full arrays, and all account types.
-6. Test saving, closing, and reopening the application to verify persistence.
+1. Connect successful deposits, withdrawals, and both sides of transfers to the central transaction log.
+2. Improve transfer rollback so a failed transfer leaves balances and transaction histories unchanged.
+3. Add stronger input validation and test malformed files, full arrays, and all account types.
+4. Test account freezing/activation, closing, and reopening the application.
 
 ## OOP concepts demonstrated
 
@@ -129,3 +127,10 @@ or VS Code PlantUML extension.
 - Added safe customer removal; a customer cannot be removed while they own accounts.
 - Added terminal menu actions for updating and removing customers.
 - Account opening continues to link each new account number to its owner, and account closing removes that link.
+
+### Day 2 — Commit 2: Account lifecycle and persistence
+- Reconstruct Savings, Current, and Student account objects from `data/accounts.txt` on startup.
+- Restore account status, customer ownership links, and the next account-number sequence.
+- Reject orphan account records whose customer does not exist or cannot accept another account.
+- Added the terminal menu option to close a zero-balance account and remove its ownership link.
+- Verified C++17 compilation and a restart test covering account reconstruction, ownership restoration, and persisted balance updates.
