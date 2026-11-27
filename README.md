@@ -134,3 +134,10 @@ or VS Code PlantUML extension.
 - Reject orphan account records whose customer does not exist or cannot accept another account.
 - Added the terminal menu option to close a zero-balance account and remove its ownership link.
 - Verified C++17 compilation and a restart test covering account reconstruction, ownership restoration, and persisted balance updates.
+
+### Transaction history
+
+Successful deposits, withdrawals, and transfers are appended to `data/transactions.txt`.
+Use menu option **13. Transaction history** and enter an account number to view its
+recorded receipts. Transfers create separate outgoing and incoming records for the
+source and destination accounts.

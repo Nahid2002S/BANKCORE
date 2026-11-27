@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iomanip>
 #include <sstream>
+#include <iostream>
 
 FileManager::FileManager()
     : customerFile("data/customers.txt"), accountFile("data/accounts.txt"),
@@ -104,6 +105,27 @@ bool FileManager::appendTransaction(const Transaction& transaction) const {
     if (!file) throw FileException("Unable to open transaction file.");
     file << transaction.getReceipt() << '\n';
     return static_cast<bool>(file);
+}
+
+void FileManager::listTransactions(const std::string& accountNumber) const {
+    std::ifstream file(transactionFile);
+    if (!file) {
+        std::cout << "No transaction history is available yet.\n";
+        return;
+    }
+
+    std::string line;
+    bool found = false;
+    std::cout << "\nTRANSACTION HISTORY FOR ACCOUNT " << accountNumber << "\n";
+    std::cout << "------------------------------------------------------------\n";
+    while (std::getline(file, line)) {
+        // Receipts contain source and destination account numbers.
+        if (line.find(accountNumber) != std::string::npos) {
+            std::cout << line << '\n';
+            found = true;
+        }
+    }
+    if (!found) std::cout << "No transactions found for this account.\n";
 }
 
 bool FileManager::backupData() const {

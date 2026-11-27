@@ -62,7 +62,8 @@ int main() {
                       << "1. Register customer\n2. Open account\n3. Deposit\n4. Withdraw\n"
                       << "5. Transfer\n6. Find customer\n7. List customers\n"
                       << "8. List accounts\n9. Daily report\n10. Update customer\n"
-                      << "11. Remove customer\n12. Close account\n0. Exit\nSelect: ";
+                      << "11. Remove customer\n12. Close account\n"
+                      << "13. Transaction history\n0. Exit\nSelect: ";
 
             if (!(std::cin >> choice)) {
                 clearInputLine();
@@ -148,6 +149,11 @@ int main() {
                     std::cout << (bank.closeAccount(accountNumber)
                                   ? "Account closed successfully.\n"
                                   : "Cannot close account. Check the number and ensure balance is zero.\n");
+                } else if (choice == 13) {
+                    std::string accountNumber;
+                    std::cout << "Account number: ";
+                    std::getline(std::cin, accountNumber);
+                    bank.showTransactionHistory(accountNumber);
                 } else if (choice == 0) {
                     std::cout << "Thank you for using BANKCORE.\n";
                 } else {

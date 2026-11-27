@@ -41,6 +41,7 @@ public:
     bool withdraw(const std::string& accountNumber, double amount);
     bool transfer(const std::string& fromAccount, const std::string& toAccount, double amount);
     bool closeAccount(const std::string& accountNumber);
+    void showTransactionHistory(const std::string& accountNumber) const;
     bool loadData(FileManager& fileManager);
     void generateDailyReport() const;
     void listCustomers() const;

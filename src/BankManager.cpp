@@ -6,6 +6,8 @@
 #include <iomanip>
 #include <iostream>
 #include <cctype>
+#include <ctime>
+#include <chrono>
 
 BankManager::BankManager()
     : customerCount(0), accountCount(0), nextCustomerId(1001),
@@ -155,6 +157,9 @@ bool BankManager::deposit(const std::string& number, double amount) {
     BankAccount* account = findAccount(number);
     if (account == nullptr) throw AccountNotFoundException("Account not found: " + number);
     if (!account->deposit(amount)) return false;
+    const std::string transactionId = number + "-" + std::to_string(std::chrono::system_clock::now().time_since_epoch().count()) + "-D";
+    fileManager.appendTransaction(Transaction(transactionId, TransactionType::DEPOSIT,
+                                               amount, "", number, account->getBalance()));
     saveAll();
     return true;
 }
@@ -163,6 +168,9 @@ bool BankManager::withdraw(const std::string& number, double amount) {
     BankAccount* account = findAccount(number);
     if (account == nullptr) throw AccountNotFoundException("Account not found: " + number);
     if (!account->withdraw(amount)) return false;
+    const std::string transactionId = number + "-" + std::to_string(std::chrono::system_clock::now().time_since_epoch().count()) + "-W";
+    fileManager.appendTransaction(Transaction(transactionId, TransactionType::WITHDRAWAL,
+                                               amount, number, "", account->getBalance()));
     saveAll();
     return true;
 }
@@ -192,8 +200,21 @@ bool BankManager::transfer(const std::string& fromNumber, const std::string& toN
         throw;
     }
 
+    const std::string transactionId = std::to_string(std::chrono::system_clock::now().time_since_epoch().count());
+    fileManager.appendTransaction(Transaction(fromNumber + "-" + transactionId + "-OUT",
+        TransactionType::TRANSFER_OUT, amount, fromNumber, toNumber, source->getBalance()));
+    fileManager.appendTransaction(Transaction(toNumber + "-" + transactionId + "-IN",
+        TransactionType::TRANSFER_IN, amount, fromNumber, toNumber, destination->getBalance()));
     saveAll();
     return true;
+}
+
+void BankManager::showTransactionHistory(const std::string& accountNumber) const {
+    if (accountNumber.empty()) {
+        std::cout << "Account number cannot be empty.\n";
+        return;
+    }
+    fileManager.listTransactions(accountNumber);
 }
 
 bool BankManager::closeAccount(const std::string& number) {
