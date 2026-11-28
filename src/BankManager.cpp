@@ -219,6 +219,22 @@ void BankManager::showTransactionHistory(const std::string& accountNumber) const
     fileManager.listTransactions(accountNumber);
 }
 
+bool BankManager::freezeAccount(const std::string& number) {
+    BankAccount* account = findAccount(number);
+    if (account == nullptr || account->getStatus() != AccountStatus::ACTIVE) return false;
+    account->freeze();
+    saveAll();
+    return true;
+}
+
+bool BankManager::activateAccount(const std::string& number) {
+    BankAccount* account = findAccount(number);
+    if (account == nullptr || account->getStatus() != AccountStatus::FROZEN) return false;
+    account->activate();
+    saveAll();
+    return true;
+}
+
 bool BankManager::closeAccount(const std::string& number) {
     for (int i = 0; i < accountCount; ++i) {
         if (accounts[i] != nullptr && accounts[i]->getAccountNumber() == number) {
@@ -288,8 +304,10 @@ void BankManager::listAccounts() const {
         if (accounts[i] != nullptr) {
             std::cout << accounts[i]->getAccountNumber() << " | "
                       << accounts[i]->getAccountType() << " | Owner ID: "
-                      << accounts[i]->getOwnerCustomerId() << " | Balance: "
-                      << std::fixed << std::setprecision(2) << accounts[i]->getBalance() << '\n';
+                      << accounts[i]->getOwnerCustomerId() << " | Status: "
+                      << (accounts[i]->getStatus() == AccountStatus::ACTIVE ? "ACTIVE" :
+                          accounts[i]->getStatus() == AccountStatus::FROZEN ? "FROZEN" : "CLOSED")
+                      << " | Balance: " << std::fixed << std::setprecision(2) << accounts[i]->getBalance() << '\n';
         }
     }
 }

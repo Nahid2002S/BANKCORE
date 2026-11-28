@@ -165,3 +165,10 @@ Build with a C++17 compiler using the source files in `src/` and headers in `inc
 - Added menu option **14. Backup data files**.
 - Backup now copies customer, account, and transaction records to `.bak` files in the `data/` directory.
 - Existing `.txt` data files remain the active source of truth; backup files are recovery copies and are not loaded automatically.
+
+
+## Account status controls (Commit 4)
+- Menu option 15 freezes an ACTIVE account. Frozen accounts cannot deposit or withdraw.
+- Menu option 16 reactivates a FROZEN account.
+- Status changes are saved to the account data file and restored when the application restarts.
+- The account list displays each account status.
