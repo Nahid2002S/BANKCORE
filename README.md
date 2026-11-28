@@ -158,3 +158,10 @@ source and destination accounts.
 - Keeps invalid financial operations from changing account balances.
 
 Build with a C++17 compiler using the source files in `src/` and headers in `include/`.
+
+## Day 3 — Commit 3: Reporting and data backup
+
+- Expanded the daily report with active/frozen account counts and balances grouped by Savings, Current, and Student account types.
+- Added menu option **14. Backup data files**.
+- Backup now copies customer, account, and transaction records to `.bak` files in the `data/` directory.
+- Existing `.txt` data files remain the active source of truth; backup files are recovery copies and are not loaded automatically.

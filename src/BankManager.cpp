@@ -296,12 +296,36 @@ void BankManager::listAccounts() const {
 
 void BankManager::generateDailyReport() const {
     double totalBalance = 0.0;
+    double savingsBalance = 0.0;
+    double currentBalance = 0.0;
+    double studentBalance = 0.0;
+    int activeCount = 0;
+    int frozenCount = 0;
+
     for (int i = 0; i < accountCount; ++i) {
-        if (accounts[i] != nullptr) totalBalance += accounts[i]->getBalance();
+        const BankAccount* account = accounts[i];
+        if (account == nullptr) continue;
+        const double balance = account->getBalance();
+        totalBalance += balance;
+        const std::string type = account->getAccountType();
+        if (type == "Savings") savingsBalance += balance;
+        else if (type == "Current") currentBalance += balance;
+        else if (type == "Student") studentBalance += balance;
+        if (account->getStatus() == AccountStatus::ACTIVE) ++activeCount;
+        else if (account->getStatus() == AccountStatus::FROZEN) ++frozenCount;
     }
 
     std::cout << "\n========== BANKCORE DAILY REPORT ==========\n"
               << "Customers: " << customerCount << "\nAccounts: " << accountCount
-              << "\nTotal balance: " << std::fixed << std::setprecision(2) << totalBalance
+              << "\nActive accounts: " << activeCount
+              << "\nFrozen accounts: " << frozenCount
+              << "\nSavings balance: " << std::fixed << std::setprecision(2) << savingsBalance
+              << "\nCurrent balance: " << currentBalance
+              << "\nStudent balance: " << studentBalance
+              << "\nTotal balance: " << totalBalance
               << "\n===========================================\n";
+}
+
+bool BankManager::backupData() const {
+    return fileManager.backupData();
 }

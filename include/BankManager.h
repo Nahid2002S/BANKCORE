@@ -44,6 +44,7 @@ public:
     void showTransactionHistory(const std::string& accountNumber) const;
     bool loadData(FileManager& fileManager);
     void generateDailyReport() const;
+    bool backupData() const;
     void listCustomers() const;
     void listAccounts() const;
 };

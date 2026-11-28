@@ -142,5 +142,12 @@ bool FileManager::backupData() const {
             std::filesystem::copy_options::overwrite_existing, error);
         if (error) return false;
     }
+
+    error.clear();
+    if (std::filesystem::exists(transactionFile)) {
+        std::filesystem::copy_file(transactionFile, transactionFile + ".bak",
+            std::filesystem::copy_options::overwrite_existing, error);
+        if (error) return false;
+    }
     return true;
 }
