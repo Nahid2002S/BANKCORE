@@ -51,9 +51,11 @@ int main() {
         std::cin >> password;
 
         if (!admin.login(username, password)) {
-            std::cout << "Login failed.\n";
+            std::cout << "Login failed. Attempts: " << admin.getFailedAttempts()
+                      << "/5" << (admin.isLocked() ? " — account locked." : "") << '\n';
             return 0;
         }
+        std::cout << "Login successful.\n";
         clearInputLine();
 
         int choice = -1;
@@ -155,7 +157,8 @@ int main() {
                     std::getline(std::cin, accountNumber);
                     bank.showTransactionHistory(accountNumber);
                 } else if (choice == 0) {
-                    std::cout << "Thank you for using BANKCORE.\n";
+                    admin.logout();
+                    std::cout << "You have been logged out. Thank you for using BANKCORE.\n";
                 } else {
                     std::cout << "Invalid selection.\n";
                 }

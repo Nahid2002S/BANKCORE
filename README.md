@@ -141,3 +141,11 @@ Successful deposits, withdrawals, and transfers are appended to `data/transactio
 Use menu option **13. Transaction history** and enter an account number to view its
 recorded receipts. Transfers create separate outgoing and incoming records for the
 source and destination accounts.
+
+
+### Authentication update (today's Commit 1)
+- Login state is tracked explicitly and logout clears the authenticated session.
+- Five consecutive failed login attempts lock the in-memory authentication object.
+- PIN verification and password changes require an authenticated session.
+- Password changes require at least eight characters and cannot reuse the current password.
+- The demo credentials remain `admin` / `admin123`; this is an educational console project, not production-grade authentication. Passwords are not cryptographically hashed or persisted in this milestone.

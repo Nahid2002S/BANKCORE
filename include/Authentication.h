@@ -11,6 +11,10 @@ private:
     UserRole role;
     int customerId;
     int failedAttempts;
+    bool authenticated;
+    bool locked;
+
+    static constexpr int MAX_FAILED_ATTEMPTS = 5;
 
 public:
     Authentication();
@@ -22,6 +26,10 @@ public:
     bool verifyPIN(const std::string& pin) const;
     bool changePassword(const std::string& oldPassword, const std::string& newPassword);
     bool isAdmin() const;
+    bool isAuthenticated() const;
+    bool isLocked() const;
+    int getFailedAttempts() const;
+    int getCustomerId() const;
 };
 
 #endif // AUTHENTICATION_H
