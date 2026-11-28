@@ -149,3 +149,12 @@ source and destination accounts.
 - PIN verification and password changes require an authenticated session.
 - Password changes require at least eight characters and cannot reuse the current password.
 - The demo credentials remain `admin` / `admin123`; this is an educational console project, not production-grade authentication. Passwords are not cryptographically hashed or persisted in this milestone.
+
+## Day 3 — Commit 2: Financial Input Validation
+
+- Rejects non-finite values (NaN and infinity) for deposits, withdrawals, transfers, and opening balances.
+- Validates account construction inputs.
+- Prevents account-level transaction history overflow before changing balances.
+- Keeps invalid financial operations from changing account balances.
+
+Build with a C++17 compiler using the source files in `src/` and headers in `include/`.

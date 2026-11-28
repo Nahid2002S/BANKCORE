@@ -8,6 +8,7 @@
 #include <cctype>
 #include <ctime>
 #include <chrono>
+#include <cmath>
 
 BankManager::BankManager()
     : customerCount(0), accountCount(0), nextCustomerId(1001),
@@ -135,7 +136,7 @@ BankAccount* BankManager::createAccount(int accountType, const std::string& acco
 bool BankManager::openAccount(int customerId, int accountType, double openingBalance) {
     Customer* owner = findCustomer(customerId);
     if (owner == nullptr || accountCount >= 100 || owner->getAccountCount() >= 5 ||
-        openingBalance < 0.0) return false;
+        !std::isfinite(openingBalance) || openingBalance < 0.0) return false;
 
     const std::string number = std::to_string(nextAccountNumber);
     BankAccount* newAccount = createAccount(accountType, number, customerId, openingBalance);
@@ -186,7 +187,8 @@ bool BankManager::transfer(const std::string& fromNumber, const std::string& toN
     if (source == destination) {
         throw BankException("Source and destination accounts must be different.");
     }
-    if (amount <= 0.0) throw InvalidAmountException("Transfer amount must be greater than zero.");
+    if (!std::isfinite(amount) || amount <= 0.0)
+        throw InvalidAmountException("Transfer amount must be finite and greater than zero.");
 
     // Validate the source withdrawal first. If destination deposit fails, refund the source.
     if (!source->withdraw(amount)) return false;

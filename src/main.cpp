@@ -2,6 +2,7 @@
 #include <iostream>
 #include <limits>
 #include <string>
+#include <cmath>
 
 namespace {
 void clearInputLine() {
@@ -11,12 +12,12 @@ void clearInputLine() {
 
 bool readNumber(const std::string& prompt, double& value) {
     std::cout << prompt;
-    if (std::cin >> value) {
+    if (std::cin >> value && std::isfinite(value)) {
         clearInputLine();
         return true;
     }
     clearInputLine();
-    std::cout << "Invalid numeric input. Please try again.\n";
+    std::cout << "Invalid numeric input. Enter a finite number.\n";
     return false;
 }
 

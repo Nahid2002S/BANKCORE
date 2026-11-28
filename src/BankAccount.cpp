@@ -1,9 +1,14 @@
 #include "BankAccount.h"
 #include "BankException.h"
+#include <cmath>
 
 BankAccount::BankAccount(const std::string& number, int ownerId, double openingBalance)
     : accountNumber(number), balance(openingBalance), status(AccountStatus::ACTIVE),
-      ownerCustomerId(ownerId), transactionCount(0) {}
+      ownerCustomerId(ownerId), transactionCount(0) {
+    if (number.empty() || ownerId <= 0 || !std::isfinite(openingBalance) || openingBalance < 0.0) {
+        throw InvalidAmountException("Invalid account number, owner, or opening balance.");
+    }
+}
 
 BankAccount::~BankAccount() = default;
 
@@ -19,13 +24,16 @@ bool BankAccount::record(const Transaction& transaction) {
 }
 
 bool BankAccount::deposit(double amount) {
-    if (amount <= 0.0) {
-        throw InvalidAmountException("Deposit amount must be greater than zero.");
+    if (!std::isfinite(amount) || amount <= 0.0 || !std::isfinite(balance + amount)) {
+        throw InvalidAmountException("Deposit amount must be finite, positive, and within the supported balance range.");
     }
     if (status != AccountStatus::ACTIVE) {
         throw AccountFrozenException("This account is not active.");
     }
 
+    if (transactionCount >= 100) {
+        throw BankException("Transaction capacity reached for this account.");
+    }
     balance += amount;
     return record(Transaction(accountNumber + "-" + std::to_string(transactionCount + 1),
                               TransactionType::DEPOSIT, amount, "", accountNumber, balance));
