@@ -309,6 +309,77 @@ void BankManager::saveAll() {
     fileManager.saveAccounts(accounts, accountCount);
 }
 
+void BankManager::showAccountBalance(const std::string& number) const {
+    if (number.empty()) {
+        std::cout << "Account number cannot be empty.\n";
+        return;
+    }
+    for (int i = 0; i < accountCount; ++i) {
+        const BankAccount* account = accounts[i];
+        if (account == nullptr || account->getAccountNumber() != number) continue;
+        std::cout << "\n========== ACCOUNT BALANCE INQUIRY ==========\n"
+                  << "Account number: " << account->getAccountNumber() << "\n"
+                  << "Account type: " << account->getAccountType() << "\n"
+                  << "Customer ID: " << account->getOwnerCustomerId() << "\n"
+                  << "Status: " << (account->getStatus() == AccountStatus::ACTIVE ? "ACTIVE" :
+                                      account->getStatus() == AccountStatus::FROZEN ? "FROZEN" : "CLOSED") << "\n"
+                  << "Available balance: " << std::fixed << std::setprecision(2)
+                  << account->getBalance() << "\n"
+                  << "=============================================\n";
+        return;
+    }
+    std::cout << "Account not found.\n";
+}
+
+void BankManager::showCustomerFinancialSummary(int customerId) const {
+    const Customer* customer = nullptr;
+    for (int i = 0; i < customerCount; ++i) {
+        if (customers[i].getCustomerId() == customerId) {
+            customer = &customers[i];
+            break;
+        }
+    }
+    if (customer == nullptr) {
+        std::cout << "Customer not found.\n";
+        return;
+    }
+
+    double totalBalance = 0.0;
+    int activeCount = 0;
+    int frozenCount = 0;
+    std::cout << "\n========== CUSTOMER FINANCIAL SUMMARY ==========\n"
+              << "Customer ID: " << customer->getCustomerId() << "\n"
+              << "Name: " << customer->getName() << "\n"
+              << "Phone: " << customer->getPhone() << "\n"
+              << "Email: " << customer->getEmail() << "\n"
+              << "Accounts: " << customer->getAccountCount() << "\n";
+
+    for (int i = 0; i < customer->getAccountCount(); ++i) {
+        const std::string number = customer->getAccountNumber(i);
+        const BankAccount* account = nullptr;
+        for (int j = 0; j < accountCount; ++j) {
+            if (accounts[j] != nullptr && accounts[j]->getAccountNumber() == number &&
+                accounts[j]->getOwnerCustomerId() == customerId) {
+                account = accounts[j];
+                break;
+            }
+        }
+        if (account == nullptr) continue;
+        totalBalance += account->getBalance();
+        if (account->getStatus() == AccountStatus::ACTIVE) ++activeCount;
+        else if (account->getStatus() == AccountStatus::FROZEN) ++frozenCount;
+        std::cout << " - " << number << " | " << account->getAccountType()
+                  << " | " << (account->getStatus() == AccountStatus::ACTIVE ? "ACTIVE" : "FROZEN")
+                  << " | Balance: " << std::fixed << std::setprecision(2)
+                  << account->getBalance() << "\n";
+    }
+    std::cout << "Active accounts: " << activeCount << "\n"
+              << "Frozen accounts: " << frozenCount << "\n"
+              << "Combined balance: " << std::fixed << std::setprecision(2)
+              << totalBalance << "\n"
+              << "=================================================\n";
+}
+
 void BankManager::listCustomers() const {
     std::cout << "\nCUSTOMERS\n";
     for (int i = 0; i < customerCount; ++i) {

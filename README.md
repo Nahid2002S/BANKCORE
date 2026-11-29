@@ -184,3 +184,10 @@ Use menu option **17. Export account statement** to create a plain-text statemen
 - Posted interest increases the account balance and creates an `INTEREST` transaction record in the central transaction log.
 - Added menu option **18. Apply savings interest (3%)**.
 - The operation is manually triggered by the administrator; each invocation applies another 3% to the then-current eligible balance. It is not an automatic monthly scheduler or a production banking interest engine.
+
+## Day 3 — Commit 7: Balance inquiry and customer financial summary
+
+- Added menu option **19. Account balance inquiry** to display an account's type, owner ID, status, and current balance.
+- Added menu option **20. Customer financial summary** to show a customer's contact details, linked accounts, account statuses, per-account balances, and combined balance.
+- Summary calculations use the customer's linked account numbers and verify ownership against the bank's account registry.
+- These are read-only inquiry operations; they do not modify balances or transaction records.

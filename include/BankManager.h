@@ -49,6 +49,8 @@ public:
     bool backupData() const;
     bool exportAccountStatement(const std::string& accountNumber) const;
     int applySavingsInterest();
+    void showAccountBalance(const std::string& accountNumber) const;
+    void showCustomerFinancialSummary(int customerId) const;
     void listCustomers() const;
     void listAccounts() const;
 };

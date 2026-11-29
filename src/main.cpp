@@ -66,7 +66,7 @@ int main() {
                       << "5. Transfer\n6. Find customer\n7. List customers\n"
                       << "8. List accounts\n9. Daily report\n10. Update customer\n"
                       << "11. Remove customer\n12. Close account\n"
-                      << "13. Transaction history\n14. Backup data files\n15. Freeze account\n16. Activate account\n17. Export account statement\n18. Apply savings interest (3%)\n0. Exit\nSelect: ";
+                      << "13. Transaction history\n14. Backup data files\n15. Freeze account\n16. Activate account\n17. Export account statement\n18. Apply savings interest (3%)\n19. Account balance inquiry\n20. Customer financial summary\n0. Exit\nSelect: ";
 
             if (!(std::cin >> choice)) {
                 clearInputLine();
@@ -181,6 +181,15 @@ int main() {
                     std::cout << (changed
                         ? (choice == 15 ? "Account frozen successfully.\n" : "Account activated successfully.\n")
                         : "Status change rejected. Check account number and current status.\n");
+                } else if (choice == 19) {
+                    std::string accountNumber;
+                    std::cout << "Account number: ";
+                    std::getline(std::cin, accountNumber);
+                    bank.showAccountBalance(accountNumber);
+                } else if (choice == 20) {
+                    int customerId;
+                    if (!readInteger("Customer ID: ", customerId)) continue;
+                    bank.showCustomerFinancialSummary(customerId);
                 } else if (choice == 0) {
                     admin.logout();
                     std::cout << "You have been logged out. Thank you for using BANKCORE.\n";
