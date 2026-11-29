@@ -347,3 +347,14 @@ void BankManager::generateDailyReport() const {
 bool BankManager::backupData() const {
     return fileManager.backupData();
 }
+
+bool BankManager::exportAccountStatement(const std::string& accountNumber) const {
+    bool exists = false;
+    for (int i = 0; i < accountCount; ++i) {
+        if (accounts[i] != nullptr && accounts[i]->getAccountNumber() == accountNumber) {
+            exists = true;
+            break;
+        }
+    }
+    return exists && fileManager.exportAccountStatement(accountNumber);
+}

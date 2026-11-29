@@ -21,6 +21,7 @@ public:
     bool appendTransaction(const Transaction& transaction) const;
     void listTransactions(const std::string& accountNumber) const;
     bool backupData() const;
+    bool exportAccountStatement(const std::string& accountNumber) const;
 };
 
 #endif // FILE_MANAGER_H

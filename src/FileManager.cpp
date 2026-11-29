@@ -8,6 +8,7 @@
 #include <iomanip>
 #include <sstream>
 #include <iostream>
+#include <cctype>
 
 FileManager::FileManager()
     : customerFile("data/customers.txt"), accountFile("data/accounts.txt"),
@@ -150,4 +151,44 @@ bool FileManager::backupData() const {
         if (error) return false;
     }
     return true;
+}
+
+
+bool FileManager::exportAccountStatement(const std::string& accountNumber) const {
+    if (accountNumber.empty()) return false;
+
+    std::filesystem::path directory("data/statements");
+    std::error_code error;
+    std::filesystem::create_directories(directory, error);
+    if (error) return false;
+
+    // Account numbers are generated as digits; reject path separators and other characters.
+    for (unsigned char ch : accountNumber) {
+        if (!std::isdigit(ch)) return false;
+    }
+
+    const std::filesystem::path outputPath = directory / (accountNumber + ".txt");
+    std::ifstream input(transactionFile);
+    std::ofstream output(outputPath);
+    if (!output) return false;
+
+    output << "BANKCORE ACCOUNT STATEMENT\n"
+           << "Account: " << accountNumber << "\n"
+           << "============================================================\n";
+
+    std::string line;
+    int transactionCount = 0;
+    while (input && std::getline(input, line)) {
+        const std::string accountFlow = " | " + accountNumber + " ->";
+        const std::string incomingFlow = "-> " + accountNumber + " |";
+        if (line.find(accountFlow) != std::string::npos ||
+            line.find(incomingFlow) != std::string::npos) {
+            output << line << '\n';
+            ++transactionCount;
+        }
+    }
+    if (transactionCount == 0) output << "No transactions found.\n";
+    output << "============================================================\n"
+           << "Total transactions: " << transactionCount << "\n";
+    return static_cast<bool>(output);
 }

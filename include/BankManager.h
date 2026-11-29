@@ -47,6 +47,7 @@ public:
     bool loadData(FileManager& fileManager);
     void generateDailyReport() const;
     bool backupData() const;
+    bool exportAccountStatement(const std::string& accountNumber) const;
     void listCustomers() const;
     void listAccounts() const;
 };

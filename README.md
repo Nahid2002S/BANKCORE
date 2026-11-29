@@ -172,3 +172,7 @@ Build with a C++17 compiler using the source files in `src/` and headers in `inc
 - Menu option 16 reactivates a FROZEN account.
 - Status changes are saved to the account data file and restored when the application restarts.
 - The account list displays each account status.
+
+### Account statement export
+
+Use menu option **17. Export account statement** to create a plain-text statement for an existing account. Statements are saved under `data/statements/<account-number>.txt` and include matching deposit, withdrawal, and transfer records found in the transaction log.
