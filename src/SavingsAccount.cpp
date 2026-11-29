@@ -19,4 +19,25 @@ bool SavingsAccount::withdraw(double amount) {
 }
 
 std::string SavingsAccount::getAccountType() const { return "Savings"; }
-double SavingsAccount::calculateInterest() const { return balance * interestRate; }
+double SavingsAccount::calculateInterest() const {
+    if (status != AccountStatus::ACTIVE || balance < minimumBalance) return 0.0;
+    return balance * interestRate;
+}
+
+double SavingsAccount::applyInterest() {
+    if (status != AccountStatus::ACTIVE) {
+        throw AccountFrozenException("Interest cannot be applied to an inactive account.");
+    }
+    if (transactionCount >= 100) {
+        throw BankException("Transaction capacity reached for this account.");
+    }
+    const double interest = calculateInterest();
+    if (interest <= 0.0) return 0.0;
+    if (!std::isfinite(balance + interest)) {
+        throw InvalidAmountException("Interest would exceed the supported balance range.");
+    }
+    balance += interest;
+    record(Transaction(accountNumber + "-INT-" + std::to_string(transactionCount + 1),
+                       TransactionType::INTEREST, interest, "", accountNumber, balance));
+    return interest;
+}

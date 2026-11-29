@@ -48,6 +48,7 @@ public:
     void generateDailyReport() const;
     bool backupData() const;
     bool exportAccountStatement(const std::string& accountNumber) const;
+    int applySavingsInterest();
     void listCustomers() const;
     void listAccounts() const;
 };

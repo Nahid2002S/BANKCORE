@@ -66,7 +66,7 @@ int main() {
                       << "5. Transfer\n6. Find customer\n7. List customers\n"
                       << "8. List accounts\n9. Daily report\n10. Update customer\n"
                       << "11. Remove customer\n12. Close account\n"
-                      << "13. Transaction history\n14. Backup data files\n15. Freeze account\n16. Activate account\n17. Export account statement\n0. Exit\nSelect: ";
+                      << "13. Transaction history\n14. Backup data files\n15. Freeze account\n16. Activate account\n17. Export account statement\n18. Apply savings interest (3%)\n0. Exit\nSelect: ";
 
             if (!(std::cin >> choice)) {
                 clearInputLine();
@@ -161,6 +161,9 @@ int main() {
                     std::cout << (bank.backupData()
                                   ? "Backup completed. Files saved with .bak extensions.\n"
                                   : "Backup failed. Check data folder permissions.\n");
+                } else if (choice == 18) {
+                    const int updated = bank.applySavingsInterest();
+                    std::cout << "Interest applied to " << updated << " eligible savings account(s).\n";
                 } else if (choice == 17) {
                     std::string accountNumber;
                     std::cout << "Account number: ";

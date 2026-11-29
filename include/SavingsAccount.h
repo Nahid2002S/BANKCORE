@@ -13,6 +13,7 @@ public:
     bool withdraw(double amount) override;
     std::string getAccountType() const override;
     double calculateInterest() const;
+    double applyInterest();
 };
 
 #endif // SAVINGS_ACCOUNT_H

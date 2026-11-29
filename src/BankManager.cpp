@@ -211,6 +211,25 @@ bool BankManager::transfer(const std::string& fromNumber, const std::string& toN
     return true;
 }
 
+
+int BankManager::applySavingsInterest() {
+    int updatedCount = 0;
+    for (int i = 0; i < accountCount; ++i) {
+        SavingsAccount* savings = dynamic_cast<SavingsAccount*>(accounts[i]);
+        if (savings == nullptr) continue;
+        const double interest = savings->applyInterest();
+        if (interest <= 0.0) continue;
+        const std::string number = savings->getAccountNumber();
+        const std::string transactionId = number + "-INT-" +
+            std::to_string(std::chrono::system_clock::now().time_since_epoch().count());
+        fileManager.appendTransaction(Transaction(transactionId, TransactionType::INTEREST,
+            interest, "", number, savings->getBalance()));
+        ++updatedCount;
+    }
+    if (updatedCount > 0) saveAll();
+    return updatedCount;
+}
+
 void BankManager::showTransactionHistory(const std::string& accountNumber) const {
     if (accountNumber.empty()) {
         std::cout << "Account number cannot be empty.\n";

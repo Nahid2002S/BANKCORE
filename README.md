@@ -176,3 +176,11 @@ Build with a C++17 compiler using the source files in `src/` and headers in `inc
 ### Account statement export
 
 Use menu option **17. Export account statement** to create a plain-text statement for an existing account. Statements are saved under `data/statements/<account-number>.txt` and include matching deposit, withdrawal, and transfer records found in the transaction log.
+
+## Day 3 — Commit 6: Savings interest posting
+
+- Added an explicit savings-interest posting operation using the existing 3% rate.
+- Interest is calculated only for ACTIVE savings accounts whose balance meets the configured minimum balance.
+- Posted interest increases the account balance and creates an `INTEREST` transaction record in the central transaction log.
+- Added menu option **18. Apply savings interest (3%)**.
+- The operation is manually triggered by the administrator; each invocation applies another 3% to the then-current eligible balance. It is not an automatic monthly scheduler or a production banking interest engine.
