@@ -11,3 +11,6 @@
 data/*.txt
 data/*.bak
 !data/.gitkeep
+
+# Local build and test outputs
+build/

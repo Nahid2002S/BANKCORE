@@ -191,3 +191,49 @@ Use menu option **17. Export account statement** to create a plain-text statemen
 - Added menu option **20. Customer financial summary** to show a customer's contact details, linked accounts, account statuses, per-account balances, and combined balance.
 - Summary calculations use the customer's linked account numbers and verify ownership against the bank's account registry.
 - These are read-only inquiry operations; they do not modify balances or transaction records.
+
+## Final integration milestone — Commit 8
+
+### Build on Windows (MSYS2 UCRT64 / PowerShell)
+
+Run from the project root:
+
+```powershell
+.\scripts\build.ps1
+.\BankCore.exe
+```
+
+If the MSYS2 compiler is not first on PATH, invoke it explicitly:
+
+```powershell
+$sources = @(Get-ChildItem -Path .\src -Filter *.cpp | Select-Object -ExpandProperty FullName)
+& "C:\msys64\ucrt64\bin\g++.exe" -std=c++17 -Wall -Wextra -pedantic -Iinclude $sources -o BankCore.exe
+```
+
+### Automated integration test (Linux/macOS with Bash and GCC)
+
+```bash
+bash scripts/test.sh
+```
+
+The integration test uses an isolated temporary working directory and checks customer registration and duplicate-contact rejection, account opening, deposit/withdrawal, savings interest, freeze/activate behavior, transaction logging, statement export, backups, account/customer persistence after restart, and administrator login/logout.
+
+### Final scope and limitations
+
+- This is an educational, single-process terminal application, not production banking software.
+- Demo administrator credentials are `admin` / `admin123`; credentials are not securely hashed or persisted. Do not use real passwords or personal financial data.
+- Savings interest is a manually triggered 3% posting operation, not an automatic monthly interest scheduler.
+- Account and customer records use simple delimiter-separated text files. The application skips malformed records, but this storage format is not encrypted or designed for concurrent access.
+- The integration test covers the main supported workflows. Manual testing of the full interactive menu and the target Windows/MSYS2 environment is still recommended before submission.
+
+### Final feature checklist
+
+- Customer registration, lookup, profile update, and safe removal
+- Savings, Current, and Student account creation and polymorphic account handling
+- Deposit, withdrawal, transfer, transaction history, and account statements
+- Customer/account persistence, ownership restoration, and data backups
+- Authentication session, failed-login lockout, and logout
+- Input validation and custom exception handling
+- Account freeze/activation and zero-balance closure
+- Daily report, savings-interest posting, balance inquiry, and customer financial summary
+- UML v7 source diagram in `UML/BANKCORE_UML_v7.puml`
