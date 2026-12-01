@@ -300,3 +300,13 @@ The integration test uses an isolated temporary working directory and checks cus
 - Login, PIN verification, and password change all use hash verification; plaintext password equality checks have been removed.
 - Install the MSYS2 UCRT64 dependency with `pacman -S mingw-w64-ucrt-x86_64-libsodium`.
 - Authentication remains in-memory only. Persistent user accounts, password reset, and customer credential provisioning are future work.
+
+## Preloaded sample data for presentation
+
+The `data/` directory now includes a classroom demonstration dataset with at least 10 records in each major data file:
+
+- 10 customers (`data/customers.txt`)
+- 10 accounts (`data/accounts.txt`): 4 Savings, 3 Current, and 3 Student
+- 10 sample transaction records (`data/transactions.txt`)
+
+All sample accounts are active and linked to valid customers. See `data/SAMPLE_DATA_README.md` for details. These are fictional demonstration records, not real customer information. To reset the demo, restore the three text files from the original ZIP.
