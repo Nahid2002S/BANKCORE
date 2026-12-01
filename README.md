@@ -49,6 +49,20 @@ g++ -std=c++17 -Wall -Wextra -pedantic -Iinclude src/*.cpp -o BankCore.exe
 .\BankCore.exe
 ```
 
+## Library (Auth)
+pacman -S mingw-w64-ucrt-x86_64-libsodium
+
+## Run On Terminal
+$sources = @(Get-ChildItem -Path .\src -Filter *.cpp | Select-Object -ExpandProperty FullName)
+
+& "C:\msys64\ucrt64\bin\g++.exe" `
+    -std=c++17 -Wall -Wextra -pedantic `
+    -Iinclude `
+    $sources `
+    -LC:\msys64\ucrt64\lib `
+    -lsodium `
+    -o BankCore.exe
+
 ## Build on Linux / macOS
 
 ```bash
