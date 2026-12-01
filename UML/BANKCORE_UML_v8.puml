@@ -1,0 +1,257 @@
+@startuml BANKCORE_UML_v8
+title BANKCORE - Bank Account Management System\nC++17 Terminal Banking System
+skinparam classAttributeIconSize 0
+hide empty members
+skinparam shadowing false
+skinparam linetype ortho
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #263746
+  ArrowColor #263746
+  FontColor #172B3A
+  HeaderBackgroundColor #EAF1F7
+}
+skinparam packageStyle rectangle
+
+legend top right
+  + public    - private    # protected
+  hollow triangle: inheritance    plain line: association
+  filled diamond: composition (owns)    hollow diamond: aggregation
+  dashed arrow: dependency
+endlegend
+
+enum AccountStatus {
+  ACTIVE
+  FROZEN
+  CLOSED
+}
+enum TransactionType {
+  DEPOSIT
+  WITHDRAWAL
+  TRANSFER_IN
+  TRANSFER_OUT
+  INTEREST
+}
+enum UserRole {
+  ADMIN
+  CUSTOMER
+}
+
+class Customer {
+  - customerId : int
+  - fullName : string
+  - phone : string
+  - email : string
+  - address : string
+  - accountNumbers : string[5]
+  - accountCount : int
+  + Customer()
+  + Customer(id, name, phone, email, address)
+  + getCustomerId() : int
+  + getName() : string
+  + getPhone() : string
+  + getEmail() : string
+  + getAddress() : string
+  + hasAccountNumber(number) : bool
+  + getAccountCount() : int
+  + getAccountNumber(index) : string
+  + addAccountNumber(number) : bool
+  + removeAccountNumber(number) : bool
+  + viewAccounts() : void
+}
+
+class BankManager {
+  - customers : Customer[50]
+  - accounts : BankAccount*[100]
+  - customerCount : int
+  - accountCount : int
+  - nextCustomerId : int
+  - nextAccountNumber : long
+  - fileManager : FileManager
+  - saveAll() : bool
+  + BankManager()
+  + ~BankManager()
+  + registerCustomer(name, phone, email, address) : Customer*
+  + createAccount(type, number, customerId, balance) : BankAccount*
+  + openAccount(customerId, type, openingBalance) : bool
+  + findCustomer(customerId) : Customer*
+  + findCustomerByPhone(phone) : Customer*
+  + findCustomerByEmail(email) : Customer*
+  + updateCustomer(id, name, phone, email, address) : bool
+  + removeCustomer(id) : bool
+  + findAccount(number) : BankAccount*
+  + deposit(number, amount) : bool
+  + withdraw(number, amount) : bool
+  + transfer(from, to, amount) : bool
+  + closeAccount(number) : bool
+  + freezeAccount(number) : bool
+  + activateAccount(number) : bool
+  + showTransactionHistory(number) : void
+  + loadData(fileManager) : bool
+  + generateDailyReport() : void
+  + backupData() : bool
+  + exportAccountStatement(number) : bool
+  + applySavingsInterest() : int
+  + showAccountBalance(number) : void
+  + showCustomerFinancialSummary(customerId) : void
+  + listCustomers() : void
+  + listAccounts() : void
+}
+
+abstract class BankAccount {
+  # accountNumber : string
+  # balance : double
+  # status : AccountStatus
+  # ownerCustomerId : int
+  # transactions : Transaction[100]
+  # transactionCount : int
+  # record(transaction) : bool
+  + BankAccount(number, ownerId, openingBalance)
+  + ~BankAccount()
+  + getAccountNumber() : string
+  + getBalance() : double
+  + getOwnerCustomerId() : int
+  + getStatus() : AccountStatus
+  + hasTransactionCapacity() : bool
+  + deposit(amount) : bool
+  {abstract} + withdraw(amount) : bool
+  {abstract} + getAccountType() : string
+  + freeze() : void
+  + activate() : void
+}
+
+class SavingsAccount {
+  - interestRate : double
+  - minimumBalance : double
+  + SavingsAccount(number, ownerId, openingBalance)
+  + withdraw(amount) : bool
+  + getAccountType() : string
+  + calculateInterest() : double
+  + applyInterest() : double
+}
+class CurrentAccount {
+  - overdraftLimit : double
+  - monthlyFee : double
+  - lastFeeMonth : string
+  + CurrentAccount(number, ownerId, openingBalance)
+  + withdraw(amount) : bool
+  + getAccountType() : string
+  + applyMonthlyFee() : void
+  + getLastFeeMonth() : string
+  + restoreLastFeeMonth(month) : void
+}
+class StudentAccount {
+  - studentId : string
+  - dailyWithdrawalLimit : double
+  - withdrawnToday : double
+  - lastWithdrawalDate : string
+  + StudentAccount(number, ownerId, openingBalance)
+  + withdraw(amount) : bool
+  + getAccountType() : string
+  + resetDailyLimit() : void
+  + getWithdrawnToday() : double
+  + getLastWithdrawalDate() : string
+  + restoreDailyLimit(amount, date) : void
+}
+
+class Transaction {
+  - transactionId : string
+  - dateTime : string
+  - sourceAccount : string
+  - destinationAccount : string
+  - type : TransactionType
+  - amount : double
+  - balanceAfter : double
+  + Transaction()
+  + Transaction(id, type, amount, source, destination, balanceAfter)
+  + getReceipt() : string
+  + getAmount() : double
+}
+
+class Authentication {
+  - username : string
+  - passwordHash : string
+  - role : UserRole
+  - customerId : int
+  - failedAttempts : int
+  - authenticated : bool
+  - locked : bool
+  {static} - MAX_FAILED_ATTEMPTS : int = 5
+  + Authentication()
+  + Authentication(username, password, role, customerId)
+  + login(username, password) : bool
+  + logout() : void
+  + verifyPIN(pin) : bool
+  + changePassword(oldPassword, newPassword) : bool
+  + isAdmin() : bool
+  + isAuthenticated() : bool
+  + isLocked() : bool
+  + getFailedAttempts() : int
+  + getCustomerId() : int
+}
+
+class FileManager {
+  - customerFile : string
+  - accountFile : string
+  - transactionFile : string
+  + FileManager()
+  + saveCustomers(customers, count) : bool
+  + loadCustomers(customers, maxCount) : int
+  + saveAccounts(accounts, count) : bool
+  + loadAccounts(accounts, maxCount) : int
+  + appendTransaction(transaction) : bool
+  + hasInterestPostedToday(accountNumber) : bool
+  + listTransactions(accountNumber) : void
+  + backupData() : bool
+  + exportAccountStatement(accountNumber) : bool
+}
+
+class BankException {
+  - message : string
+  + BankException(msg)
+  + what() : const char*
+}
+class InsufficientFundsException {
+  + InsufficientFundsException(msg)
+}
+class AccountFrozenException {
+  + AccountFrozenException(msg)
+}
+class InvalidAmountException {
+  + InvalidAmountException(msg)
+}
+class AccountNotFoundException {
+  + AccountNotFoundException(msg)
+}
+class FileException {
+  + FileException(msg)
+}
+
+BankAccount <|-- SavingsAccount
+BankAccount <|-- CurrentAccount
+BankAccount <|-- StudentAccount
+BankException --|> std::exception
+BankException <|-- InsufficientFundsException
+BankException <|-- AccountFrozenException
+BankException <|-- InvalidAmountException
+BankException <|-- AccountNotFoundException
+BankException <|-- FileException
+
+BankManager "1" o-- "0..50" Customer : manages
+BankManager "1" *-- "0..100" BankAccount : owns accounts
+BankAccount "1" *-- "0..100" Transaction : records
+BankManager "1" *-- "1" FileManager : uses
+BankManager ..> BankException : throws
+Authentication ..> UserRole : uses
+Customer "0..1" -- "0..5" BankAccount : account references
+
+note right of Authentication
+  Password hashing: Argon2id via libsodium.
+  Hash is held in memory in this implementation.
+end note
+
+note bottom of BankManager
+  Fixed-size arrays are used throughout;
+  no std::vector is used.
+end note
+@enduml
