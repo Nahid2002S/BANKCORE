@@ -4,6 +4,57 @@
 #include <string>
 #include <cmath>
 
+
+namespace ui {
+constexpr const char* reset = "\033[0m";
+constexpr const char* navy = "\033[38;5;25m";
+constexpr const char* gold = "\033[38;5;220m";
+constexpr const char* cyan = "\033[38;5;81m";
+constexpr const char* green = "\033[38;5;82m";
+constexpr const char* red = "\033[38;5;203m";
+constexpr const char* muted = "\033[38;5;245m";
+constexpr const char* white = "\033[97m";
+
+void line() { std::cout << navy << "+------------------------------------------------------------------------------+" << reset << '\n'; }
+void banner() {
+    line();
+    std::cout << navy << "|" << reset << " " << gold << "B A N K C O R E" << reset
+              << "                                                " << muted << "ADMIN CONSOLE" << reset << "  " << navy << "|" << reset << '\n';
+    std::cout << navy << "|" << reset << " " << white << "BANK ACCOUNT MANAGEMENT SYSTEM" << reset
+              << "                              " << cyan << "C++17  |  v1.0" << reset << " " << navy << "|" << reset << '\n';
+    line();
+}
+void heading(const std::string& text) {
+    std::cout << '\n' << gold << "  " << text << reset << '\n'
+              << muted << "  --------------------------------------------------------------------------" << reset << '\n';
+}
+void menuItem(const char* number, const char* label) {
+    std::cout << "  " << cyan << number << reset << "  " << white << label << reset << '\n';
+}
+void menu() {
+    heading("MAIN MENU");
+    std::cout << "  " << gold << "CUSTOMERS" << reset << '\n';
+    menuItem("01", "Register customer"); menuItem("06", "Find customer");
+    menuItem("07", "List customers"); menuItem("10", "Update customer"); menuItem("11", "Remove customer");
+    std::cout << "\n  " << gold << "ACCOUNTS" << reset << '\n';
+    menuItem("02", "Open account"); menuItem("08", "List accounts"); menuItem("12", "Close account");
+    menuItem("15", "Freeze account"); menuItem("16", "Activate account");
+    std::cout << "\n  " << gold << "TRANSACTIONS" << reset << '\n';
+    menuItem("03", "Deposit"); menuItem("04", "Withdraw"); menuItem("05", "Transfer");
+    menuItem("13", "Transaction history"); menuItem("17", "Export account statement");
+    std::cout << "\n  " << gold << "REPORTS & ADMIN" << reset << '\n';
+    menuItem("09", "Daily report"); menuItem("14", "Backup data files");
+    menuItem("18", "Apply savings interest (3%)"); menuItem("19", "Account balance inquiry");
+    menuItem("20", "Customer financial summary");
+    std::cout << "\n  " << red << "00" << reset << "  Exit / Logout\\n";
+    line();
+    std::cout << "  " << gold << "Select an option  > " << reset;
+}
+void success(const std::string& message) { std::cout << green << "[SUCCESS] " << reset << message; }
+void error(const std::string& message) { std::cout << red << "[!] " << reset << message; }
+void info(const std::string& message) { std::cout << cyan << "[INFO] " << reset << message; }
+}
+
 namespace {
 void clearInputLine() {
     std::cin.clear();
@@ -38,39 +89,33 @@ int main() {
         BankManager bank;
         Authentication admin;
 
-        std::cout << "============================================\n"
-                  << "               BANKCORE TERMINAL            \n"
-                  << "          BANK ACCOUNT MANAGEMENT SYSTEM    \n"
-                  << "============================================\n"
-                  << "Demo login: admin / admin123\n";
+        ui::banner();
+        ui::info("Demo credentials: admin / admin123\n");
 
         std::string username;
         std::string password;
-        std::cout << "Username: ";
+        ui::heading("SECURE ADMIN LOGIN");
+        std::cout << "  Username  : ";
         std::cin >> username;
-        std::cout << "Password: ";
+        std::cout << "  Password  : ";
         std::cin >> password;
 
         if (!admin.login(username, password)) {
-            std::cout << "Login failed. Attempts: " << admin.getFailedAttempts()
-                      << "/5" << (admin.isLocked() ? " — account locked." : "") << '\n';
+            ui::error("Login failed. Attempts: " );
+            std::cout << admin.getFailedAttempts() << "/5"
+                      << (admin.isLocked() ? " — account locked." : "") << '\n';
             return 0;
         }
-        std::cout << "Login successful.\n";
+        ui::success("Login successful. Welcome to BANKCORE.\n");
         clearInputLine();
 
         int choice = -1;
         do {
-            std::cout << "\n--------------- MAIN MENU -----------------\n"
-                      << "1. Register customer\n2. Open account\n3. Deposit\n4. Withdraw\n"
-                      << "5. Transfer\n6. Find customer\n7. List customers\n"
-                      << "8. List accounts\n9. Daily report\n10. Update customer\n"
-                      << "11. Remove customer\n12. Close account\n"
-                      << "13. Transaction history\n14. Backup data files\n15. Freeze account\n16. Activate account\n17. Export account statement\n18. Apply savings interest (3%)\n19. Account balance inquiry\n20. Customer financial summary\n0. Exit\nSelect: ";
+            ui::menu();
 
             if (!(std::cin >> choice)) {
                 clearInputLine();
-                std::cout << "Please enter a valid menu number.\n";
+                ui::error("Please enter a valid menu number.\n");
                 continue;
             }
             clearInputLine();
@@ -85,9 +130,9 @@ int main() {
 
                     Customer* customer = bank.registerCustomer(name, phone, email, address);
                     if (customer != nullptr) {
-                        std::cout << "Customer created. ID: " << customer->getCustomerId() << '\n';
+                        ui::success("Customer created. ID: "); std::cout << ui::gold << customer->getCustomerId() << ui::reset << '\n';
                     } else {
-                        std::cout << "Customer capacity full.\n";
+                        ui::error("Customer capacity full.\n");
                     }
                 } else if (choice == 2) {
                     int customerId, accountType;
@@ -96,8 +141,18 @@ int main() {
                         !readInteger("Type (1 Savings, 2 Current, 3 Student): ", accountType) ||
                         !readNumber("Opening balance: ", openingBalance)) continue;
 
-                    std::cout << (bank.openAccount(customerId, accountType, openingBalance)
-                                  ? "Account opened.\n" : "Could not open account.\n");
+                    if (bank.findCustomer(customerId) == nullptr) {
+                        std::cout << "Customer ID " << customerId << " was not found. "
+                                  << "Select option 7 to view valid customer IDs.\n";
+                        continue;
+                    }
+                    if (accountType < 1 || accountType > 3) {
+                        std::cout << "Invalid account type. Choose 1, 2, or 3.\n";
+                        continue;
+                    }
+                    if (!bank.openAccount(customerId, accountType, openingBalance)) {
+                        ui::error("Could not open account. Check customer account limit, bank capacity, and opening balance.\n");
+                    }
                 } else if (choice == 3 || choice == 4) {
                     std::string accountNumber;
                     double amount;
@@ -107,7 +162,7 @@ int main() {
                     const bool success = (choice == 3)
                         ? bank.deposit(accountNumber, amount)
                         : bank.withdraw(accountNumber, amount);
-                    std::cout << (success ? "Transaction successful.\n" : "Transaction rejected.\n");
+                    if (success) ui::success("Transaction completed.\n"); else ui::error("Transaction rejected.\n");
                 } else if (choice == 5) {
                     std::string fromAccount, toAccount;
                     double amount;
@@ -115,8 +170,8 @@ int main() {
                     std::cout << "To account: "; std::getline(std::cin, toAccount);
                     if (!readNumber("Amount: ", amount)) continue;
 
-                    std::cout << (bank.transfer(fromAccount, toAccount, amount)
-                                  ? "Transfer completed.\n" : "Transfer failed.\n");
+                    if (bank.transfer(fromAccount, toAccount, amount)) ui::success("Transfer completed.\n");
+                    else ui::error("Transfer failed.\n");
                 } else if (choice == 6) {
                     int customerId;
                     if (!readInteger("Customer ID: ", customerId)) continue;
@@ -192,14 +247,14 @@ int main() {
                     bank.showCustomerFinancialSummary(customerId);
                 } else if (choice == 0) {
                     admin.logout();
-                    std::cout << "You have been logged out. Thank you for using BANKCORE.\n";
+                    ui::success("You have been logged out. Thank you for using BANKCORE.\n");
                 } else {
-                    std::cout << "Invalid selection.\n";
+                    ui::error("Invalid selection.\n");
                 }
             } catch (const BankException& error) {
-                std::cout << "BANKCORE ERROR: " << error.what() << '\n';
+                ui::error(std::string("BANKCORE ERROR: ") + error.what() + "\n");
             } catch (const std::exception& error) {
-                std::cout << "SYSTEM ERROR: " << error.what() << '\n';
+                ui::error(std::string("SYSTEM ERROR: ") + error.what() + "\n");
             }
         } while (choice != 0);
     } catch (const std::exception& error) {

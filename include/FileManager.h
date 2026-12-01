@@ -19,6 +19,7 @@ public:
     bool saveAccounts(BankAccount* accounts[], int count) const;
     int loadAccounts(BankAccount* accounts[], int maxCount) const;
     bool appendTransaction(const Transaction& transaction) const;
+    bool hasInterestPostedToday(const std::string& accountNumber) const;
     void listTransactions(const std::string& accountNumber) const;
     bool backupData() const;
     bool exportAccountStatement(const std::string& accountNumber) const;

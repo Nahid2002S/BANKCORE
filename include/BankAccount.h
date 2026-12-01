@@ -24,6 +24,7 @@ public:
     double getBalance() const;
     int getOwnerCustomerId() const;
     AccountStatus getStatus() const;
+    bool hasTransactionCapacity() const;
 
     bool deposit(double amount);
     virtual bool withdraw(double amount) = 0;

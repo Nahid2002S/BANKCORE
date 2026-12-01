@@ -16,6 +16,7 @@ std::string BankAccount::getAccountNumber() const { return accountNumber; }
 double BankAccount::getBalance() const { return balance; }
 int BankAccount::getOwnerCustomerId() const { return ownerCustomerId; }
 AccountStatus BankAccount::getStatus() const { return status; }
+bool BankAccount::hasTransactionCapacity() const { return transactionCount < 100; }
 
 bool BankAccount::record(const Transaction& transaction) {
     if (transactionCount >= 100) return false;

@@ -16,7 +16,7 @@ private:
     long nextAccountNumber;
     FileManager fileManager;
 
-    void saveAll();
+    bool saveAll();
 
 public:
     BankManager();

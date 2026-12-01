@@ -15,6 +15,23 @@ BankManager::BankManager()
       nextAccountNumber(10000001) {
     for (BankAccount*& account : accounts) account = nullptr;
     loadData(fileManager);
+    bool feesChanged = false;
+    for (int i = 0; i < accountCount; ++i) {
+        if (auto* current = dynamic_cast<CurrentAccount*>(accounts[i])) {
+            const double before = current->getBalance();
+            const std::string previousFeeMonth = current->getLastFeeMonth();
+            current->applyMonthlyFee();
+            if (current->getLastFeeMonth() != previousFeeMonth) feesChanged = true;
+            if (current->getBalance() != before) {
+                const std::string number = current->getAccountNumber();
+                if (!fileManager.appendTransaction(Transaction(number + "-MONTHLY-FEE",
+                    TransactionType::WITHDRAWAL, 10.0, number, "", current->getBalance())))
+                    throw FileException("Monthly fee applied but transaction log could not be saved.");
+                feesChanged = true;
+            }
+        }
+    }
+    if (feesChanged) saveAll();
 }
 
 BankManager::~BankManager() {
@@ -57,7 +74,13 @@ Customer* BankManager::registerCustomer(const std::string& name, const std::stri
     customers[customerCount] = Customer(nextCustomerId, name, phone, email, address);
     Customer* newCustomer = &customers[customerCount++];
     ++nextCustomerId;
-    saveAll();
+    try {
+        saveAll();
+    } catch (...) {
+        customers[--customerCount] = Customer();
+        --nextCustomerId;
+        throw;
+    }
     return newCustomer;
 }
 
@@ -100,8 +123,14 @@ bool BankManager::updateCustomer(int customerId, const std::string& name,
     for (int i = 0; i < customer->getAccountCount(); ++i) {
         updated.addAccountNumber(customer->getAccountNumber(i));
     }
+    const Customer previous = *customer;
     *customer = updated;
-    saveAll();
+    try {
+        saveAll();
+    } catch (...) {
+        *customer = previous;
+        throw;
+    }
     return true;
 }
 
@@ -109,9 +138,17 @@ bool BankManager::removeCustomer(int customerId) {
     for (int i = 0; i < customerCount; ++i) {
         if (customers[i].getCustomerId() == customerId) {
             if (customers[i].getAccountCount() != 0) return false;
+            const Customer removed = customers[i];
             for (int j = i; j < customerCount - 1; ++j) customers[j] = customers[j + 1];
             customers[--customerCount] = Customer();
-            saveAll();
+            try {
+                saveAll();
+            } catch (...) {
+                for (int j = customerCount; j > i; --j) customers[j] = customers[j - 1];
+                customers[i] = removed;
+                ++customerCount;
+                throw;
+            }
             return true;
         }
     }
@@ -149,7 +186,16 @@ bool BankManager::openAccount(int customerId, int accountType, double openingBal
     }
 
     accounts[accountCount++] = newAccount;
-    saveAll();
+    try {
+        saveAll();
+    } catch (...) {
+        --accountCount;
+        accounts[accountCount] = nullptr;
+        owner->removeAccountNumber(number);
+        delete newAccount;
+        --nextAccountNumber;
+        throw;
+    }
     std::cout << "Account number: " << number << '\n';
     return true;
 }
@@ -159,9 +205,10 @@ bool BankManager::deposit(const std::string& number, double amount) {
     if (account == nullptr) throw AccountNotFoundException("Account not found: " + number);
     if (!account->deposit(amount)) return false;
     const std::string transactionId = number + "-" + std::to_string(std::chrono::system_clock::now().time_since_epoch().count()) + "-D";
-    fileManager.appendTransaction(Transaction(transactionId, TransactionType::DEPOSIT,
-                                               amount, "", number, account->getBalance()));
-    saveAll();
+    if (!fileManager.appendTransaction(Transaction(transactionId, TransactionType::DEPOSIT,
+                                               amount, "", number, account->getBalance())))
+        throw FileException("Deposit succeeded in memory but transaction log could not be written.");
+    if (!saveAll()) throw FileException("Deposit completed but account data could not be saved.");
     return true;
 }
 
@@ -170,9 +217,10 @@ bool BankManager::withdraw(const std::string& number, double amount) {
     if (account == nullptr) throw AccountNotFoundException("Account not found: " + number);
     if (!account->withdraw(amount)) return false;
     const std::string transactionId = number + "-" + std::to_string(std::chrono::system_clock::now().time_since_epoch().count()) + "-W";
-    fileManager.appendTransaction(Transaction(transactionId, TransactionType::WITHDRAWAL,
-                                               amount, number, "", account->getBalance()));
-    saveAll();
+    if (!fileManager.appendTransaction(Transaction(transactionId, TransactionType::WITHDRAWAL,
+                                               amount, number, "", account->getBalance())))
+        throw FileException("Withdrawal succeeded in memory but transaction log could not be written.");
+    if (!saveAll()) throw FileException("Withdrawal completed but account data could not be saved.");
     return true;
 }
 
@@ -189,25 +237,31 @@ bool BankManager::transfer(const std::string& fromNumber, const std::string& toN
     }
     if (!std::isfinite(amount) || amount <= 0.0)
         throw InvalidAmountException("Transfer amount must be finite and greater than zero.");
+    if (source->getStatus() != AccountStatus::ACTIVE ||
+        destination->getStatus() != AccountStatus::ACTIVE) {
+        throw AccountFrozenException("Both source and destination accounts must be active.");
+    }
+    if (!destination->hasTransactionCapacity()) {
+        throw BankException("Destination account transaction capacity reached.");
+    }
+    if (!std::isfinite(destination->getBalance() + amount)) {
+        throw InvalidAmountException("Transfer would exceed the destination balance limit.");
+    }
 
-    // Validate the source withdrawal first. If destination deposit fails, refund the source.
+    // Source-specific withdrawal rules are checked before changing the destination.
     if (!source->withdraw(amount)) return false;
-    try {
-        if (!destination->deposit(amount)) {
-            source->deposit(amount);
-            return false;
-        }
-    } catch (...) {
-        source->deposit(amount);
-        throw;
+    if (!destination->deposit(amount)) {
+        // This should only occur if destination validation changes unexpectedly.
+        throw BankException("Transfer destination rejected the validated deposit.");
     }
 
     const std::string transactionId = std::to_string(std::chrono::system_clock::now().time_since_epoch().count());
-    fileManager.appendTransaction(Transaction(fromNumber + "-" + transactionId + "-OUT",
-        TransactionType::TRANSFER_OUT, amount, fromNumber, toNumber, source->getBalance()));
-    fileManager.appendTransaction(Transaction(toNumber + "-" + transactionId + "-IN",
-        TransactionType::TRANSFER_IN, amount, fromNumber, toNumber, destination->getBalance()));
-    saveAll();
+    if (!fileManager.appendTransaction(Transaction(fromNumber + "-" + transactionId + "-OUT",
+        TransactionType::TRANSFER_OUT, amount, fromNumber, toNumber, source->getBalance())) ||
+        !fileManager.appendTransaction(Transaction(toNumber + "-" + transactionId + "-IN",
+        TransactionType::TRANSFER_IN, amount, fromNumber, toNumber, destination->getBalance())))
+        throw FileException("Transfer completed but one or more transaction records could not be written.");
+    if (!saveAll()) throw FileException("Transfer completed but account data could not be saved.");
     return true;
 }
 
@@ -216,17 +270,19 @@ int BankManager::applySavingsInterest() {
     int updatedCount = 0;
     for (int i = 0; i < accountCount; ++i) {
         SavingsAccount* savings = dynamic_cast<SavingsAccount*>(accounts[i]);
-        if (savings == nullptr) continue;
+        if (savings == nullptr || savings->getStatus() != AccountStatus::ACTIVE ||
+            fileManager.hasInterestPostedToday(savings->getAccountNumber())) continue;
         const double interest = savings->applyInterest();
         if (interest <= 0.0) continue;
         const std::string number = savings->getAccountNumber();
         const std::string transactionId = number + "-INT-" +
             std::to_string(std::chrono::system_clock::now().time_since_epoch().count());
-        fileManager.appendTransaction(Transaction(transactionId, TransactionType::INTEREST,
-            interest, "", number, savings->getBalance()));
+        if (!fileManager.appendTransaction(Transaction(transactionId, TransactionType::INTEREST,
+            interest, "", number, savings->getBalance())))
+            throw FileException("Interest was applied but its transaction record could not be saved.");
         ++updatedCount;
     }
-    if (updatedCount > 0) saveAll();
+    if (updatedCount > 0 && !saveAll()) throw FileException("Interest applied but account data could not be saved.");
     return updatedCount;
 }
 
@@ -242,7 +298,12 @@ bool BankManager::freezeAccount(const std::string& number) {
     BankAccount* account = findAccount(number);
     if (account == nullptr || account->getStatus() != AccountStatus::ACTIVE) return false;
     account->freeze();
-    saveAll();
+    try {
+        saveAll();
+    } catch (...) {
+        account->activate();
+        throw;
+    }
     return true;
 }
 
@@ -250,22 +311,35 @@ bool BankManager::activateAccount(const std::string& number) {
     BankAccount* account = findAccount(number);
     if (account == nullptr || account->getStatus() != AccountStatus::FROZEN) return false;
     account->activate();
-    saveAll();
+    try {
+        saveAll();
+    } catch (...) {
+        account->freeze();
+        throw;
+    }
     return true;
 }
 
 bool BankManager::closeAccount(const std::string& number) {
     for (int i = 0; i < accountCount; ++i) {
         if (accounts[i] != nullptr && accounts[i]->getAccountNumber() == number) {
-            if (accounts[i]->getBalance() != 0.0) return false;
+            if (!std::isfinite(accounts[i]->getBalance()) || std::abs(accounts[i]->getBalance()) > 0.000001) return false;
 
             Customer* owner = findCustomer(accounts[i]->getOwnerCustomerId());
+            BankAccount* closing = accounts[i];
             if (owner != nullptr) owner->removeAccountNumber(number);
-
-            delete accounts[i];
             for (int j = i; j < accountCount - 1; ++j) accounts[j] = accounts[j + 1];
             accounts[--accountCount] = nullptr;
-            saveAll();
+            try {
+                saveAll();
+            } catch (...) {
+                for (int j = accountCount; j > i; --j) accounts[j] = accounts[j - 1];
+                accounts[i] = closing;
+                ++accountCount;
+                if (owner != nullptr) owner->addAccountNumber(number);
+                throw;
+            }
+            delete closing;
             return true;
         }
     }
@@ -304,9 +378,14 @@ bool BankManager::loadData(FileManager& manager) {
     return true;
 }
 
-void BankManager::saveAll() {
-    fileManager.saveCustomers(customers, customerCount);
-    fileManager.saveAccounts(accounts, accountCount);
+bool BankManager::saveAll() {
+    // Each data file is atomically replaced by FileManager. A failure is surfaced
+    // instead of silently reporting a successful operation.
+    const bool customersSaved = fileManager.saveCustomers(customers, customerCount);
+    const bool accountsSaved = fileManager.saveAccounts(accounts, accountCount);
+    if (!customersSaved || !accountsSaved)
+        throw FileException("Unable to persist all BANKCORE data files.");
+    return true;
 }
 
 void BankManager::showAccountBalance(const std::string& number) const {
@@ -382,6 +461,10 @@ void BankManager::showCustomerFinancialSummary(int customerId) const {
 
 void BankManager::listCustomers() const {
     std::cout << "\nCUSTOMERS\n";
+    if (customerCount == 0) {
+        std::cout << "No customers registered yet. Use option 1 to register a customer.\n";
+        return;
+    }
     for (int i = 0; i < customerCount; ++i) {
         std::cout << customers[i].getCustomerId() << " | " << customers[i].getName()
                   << " | Accounts: " << customers[i].getAccountCount() << '\n';
@@ -390,6 +473,10 @@ void BankManager::listCustomers() const {
 
 void BankManager::listAccounts() const {
     std::cout << "\nACCOUNTS\n";
+    if (accountCount == 0) {
+        std::cout << "No accounts available yet.\n";
+        return;
+    }
     for (int i = 0; i < accountCount; ++i) {
         if (accounts[i] != nullptr) {
             std::cout << accounts[i]->getAccountNumber() << " | "

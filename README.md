@@ -56,12 +56,33 @@ g++ -std=c++17 -Wall -Wextra -pedantic -Iinclude src/*.cpp -o BankCore
 ./BankCore
 ```
 
+## Terminal UI
+
+The terminal interface uses a premium navy-and-gold BANKCORE console theme with grouped menus for Customers, Accounts, Transactions, and Reports & Admin. ANSI colors are used where the terminal supports them; in terminals without ANSI color support, menu text and all functions remain usable.
+
+The redesign changes presentation only. Existing menu option numbers and banking operations are preserved.
+
+### Dependency: libsodium (Argon2id password hashing)
+
+Install the UCRT64 package from the MSYS2 UCRT64 terminal:
+
+```bash
+pacman -S mingw-w64-ucrt-x86_64-libsodium
+```
+
+Build on Windows PowerShell with the supplied script (it links `-lsodium`):
+
+```powershell
+.\scripts\build.ps1
+.\BankCore.exe
+```
+
 ## Demo administrator login
 
 - Username: `admin`
 - Password: `admin123`
 
-This is a classroom demonstration credential only. Passwords are not securely hashed in this initial version.
+This is a classroom demonstration credential only. The password is hashed in memory with libsodium Argon2id before verification; the plaintext is never stored in the Authentication object.
 
 ## Initial features
 
@@ -85,7 +106,7 @@ This is an initial project milestone, not a completed banking application.
 - Existing account records with unknown types or malformed fields are skipped during loading.
 - Transaction objects are kept in each account's in-memory fixed array, but central transaction-file integration is not yet connected to every banking operation.
 - The StudentAccount currently uses a placeholder student ID (`STUDENT`).
-- Authentication uses a demonstration plain-text password.
+- Authentication uses libsodium Argon2id password hashing; the demo credential is still intentionally simple.
 - Transfer rollback and persistence should receive further testing before final submission.
 
 ## Suggested next milestones
@@ -148,7 +169,7 @@ source and destination accounts.
 - Five consecutive failed login attempts lock the in-memory authentication object.
 - PIN verification and password changes require an authenticated session.
 - Password changes require at least eight characters and cannot reuse the current password.
-- The demo credentials remain `admin` / `admin123`; this is an educational console project, not production-grade authentication. Passwords are not cryptographically hashed or persisted in this milestone.
+- Login, PIN verification, and password changes use libsodium Argon2id hash/verify operations. The demo credentials remain `admin` / `admin123`. Hashes are held in memory only and are not persisted across application restarts.
 
 ## Day 3 — Commit 2: Financial Input Validation
 
@@ -221,7 +242,7 @@ The integration test uses an isolated temporary working directory and checks cus
 ### Final scope and limitations
 
 - This is an educational, single-process terminal application, not production banking software.
-- Demo administrator credentials are `admin` / `admin123`; credentials are not securely hashed or persisted. Do not use real passwords or personal financial data.
+- Demo administrator credentials are `admin` / `admin123`; passwords are hashed with libsodium Argon2id, but credential hashes and password changes are not persisted across restarts. Do not use real passwords or personal financial data.
 - Savings interest is a manually triggered 3% posting operation, not an automatic monthly interest scheduler.
 - Account and customer records use simple delimiter-separated text files. The application skips malformed records, but this storage format is not encrypted or designed for concurrent access.
 - The integration test covers the main supported workflows. Manual testing of the full interactive menu and the target Windows/MSYS2 environment is still recommended before submission.
@@ -237,3 +258,45 @@ The integration test uses an isolated temporary working directory and checks cus
 - Account freeze/activation and zero-balance closure
 - Daily report, savings-interest posting, balance inquiry, and customer financial summary
 - UML v7 source diagram in `UML/BANKCORE_UML_v7.puml`
+
+## Post-final bug-fix update
+
+- Customer IDs begin at `1001`; use **List customers** (menu option 7) to see the actual ID before opening an account. The account-opening menu now explains an unknown customer ID instead of returning only a generic failure.
+- Savings interest can be posted at most once per account per local calendar day, based on the persisted transaction history. Frozen savings accounts are skipped rather than interrupting the whole interest run.
+- Transfers now reject frozen destination accounts and destination balance/capacity problems before debiting the source account.
+- Empty customer/account lists now show helpful messages.
+- The PowerShell build script prefers `C:\msys64\ucrt64\bin\g++.exe` when available, avoiding accidentally selecting an older MinGW compiler earlier in PATH.
+
+## Post-audit reliability updates
+
+- Customer and account snapshots are written to temporary files, flushed, and then replaced; failed writes are reported instead of silently ignored.
+- Transaction append operations are flushed and checked. Banking methods now surface persistence failures to the caller.
+- Account loading validates owner IDs, finite balances, and account status values before constructing records.
+- Student-account daily withdrawal usage and its local-date marker are stored with the account record and restored after restart. The daily allowance resets automatically when the local calendar date changes.
+- Current-account monthly fees are evaluated at application startup. A fee is applied at most once per local calendar month; the applied month is persisted. The fee is not charged to frozen accounts or when the balance is below the fee.
+- Account closure uses a small floating-point tolerance when checking for a zero balance.
+- Integration tests now cover persistence of a Student account's remaining daily withdrawal allowance.
+
+### Remaining security / architecture limitations
+
+- Administrator demo credentials remain `admin` / `admin123` for the course demonstration. Passwords are hashed and verified using libsodium Argon2id with a random salt and the library encoded hash format. The hash currently exists only in memory: a restart resets the demo administrator password, and a changed password is not retained. A persistent credential store and customer credential provisioning flow are not implemented. This remains an educational project, not production banking software.
+- Customer login is not implemented because customer registration currently has no credential provisioning workflow.
+- The text-file data store is not a transactional database. Each customer/account file replacement is safer, but a crash between replacing the two files or between a transaction append and balance snapshot can still require recovery from backup. For strict all-or-nothing financial transactions, use a database transaction/journal design.
+- The program is single-process; concurrent users/processes are not supported.
+
+## Final release hardening — persistence failure rollback
+
+- Customer registration, profile updates, and customer removal now restore their previous in-memory state if saving either customer/account snapshot fails.
+- Account opening now removes the newly linked account and restores the account-number sequence if persistence fails.
+- Account freeze/activation now reverts the status when persistence fails.
+- Account closure now restores the account object and customer ownership link if persistence fails; the account object is deleted only after a successful save.
+- These rollbacks prevent the running application from continuing with a lifecycle change that was not saved. The file store still cannot guarantee crash-safe atomicity across multiple files or between a transaction log append and an account snapshot; that remains a documented limitation of the file-based design.
+
+
+### Security update — Argon2id password hashing
+
+- Password hashes are generated and verified with libsodium's `crypto_pwhash_str` and `crypto_pwhash_str_verify` (Argon2id).
+- libsodium generates and encodes a random salt and the work parameters in the stored hash string. No custom cryptographic algorithm is used.
+- Login, PIN verification, and password change all use hash verification; plaintext password equality checks have been removed.
+- Install the MSYS2 UCRT64 dependency with `pacman -S mingw-w64-ucrt-x86_64-libsodium`.
+- Authentication remains in-memory only. Persistent user accounts, password reset, and customer credential provisioning are future work.
