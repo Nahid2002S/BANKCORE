@@ -34,19 +34,19 @@ void menuItem(const char* number, const char* label) {
 void menu() {
     heading("MAIN MENU");
     std::cout << "  " << gold << "CUSTOMERS" << reset << '\n';
-    menuItem("01", "Register customer"); menuItem("06", "Find customer");
-    menuItem("07", "List customers"); menuItem("10", "Update customer"); menuItem("11", "Remove customer");
+    menuItem("01", "Register customer"); menuItem("02", "Find customer");
+    menuItem("03", "List customers"); menuItem("04", "Update customer"); menuItem("05", "Remove customer");
     std::cout << "\n  " << gold << "ACCOUNTS" << reset << '\n';
-    menuItem("02", "Open account"); menuItem("08", "List accounts"); menuItem("12", "Close account");
-    menuItem("15", "Freeze account"); menuItem("16", "Activate account");
+    menuItem("06", "Open account"); menuItem("07", "List accounts"); menuItem("08", "Close account");
+    menuItem("09", "Freeze account"); menuItem("10", "Activate account");
     std::cout << "\n  " << gold << "TRANSACTIONS" << reset << '\n';
-    menuItem("03", "Deposit"); menuItem("04", "Withdraw"); menuItem("05", "Transfer");
-    menuItem("13", "Transaction history"); menuItem("17", "Export account statement");
+    menuItem("11", "Deposit"); menuItem("12", "Withdraw"); menuItem("13", "Transfer");
+    menuItem("14", "Transaction history"); menuItem("15", "Export account statement");
     std::cout << "\n  " << gold << "REPORTS & ADMIN" << reset << '\n';
-    menuItem("09", "Daily report"); menuItem("14", "Backup data files");
+    menuItem("16", "Daily report"); menuItem("17", "Backup data files");
     menuItem("18", "Apply savings interest (3%)"); menuItem("19", "Account balance inquiry");
     menuItem("20", "Customer financial summary");
-    std::cout << "\n  " << red << "00" << reset << "  Exit / Logout\\n";
+    std::cout << "\n  " << red << "00" << reset << "  Exit / Logout\n";
     line();
     std::cout << "  " << gold << "Select an option  > " << reset;
 }
@@ -113,12 +113,22 @@ int main() {
         do {
             ui::menu();
 
-            if (!(std::cin >> choice)) {
+            int selection = -1;
+            if (!(std::cin >> selection)) {
                 clearInputLine();
                 ui::error("Please enter a valid menu number.\n");
                 continue;
             }
             clearInputLine();
+
+            // Sequential display numbers map to the original internal action IDs.
+            static const int actionByMenuNumber[21] = {
+                0, 1, 6, 7, 10, 11, 2, 8, 12, 15, 16,
+                3, 4, 5, 13, 17, 9, 14, 18, 19, 20
+            };
+            if (selection == 0) choice = 0;
+            else if (selection >= 1 && selection <= 20) choice = actionByMenuNumber[selection];
+            else choice = -1;
 
             try {
                 if (choice == 1) {

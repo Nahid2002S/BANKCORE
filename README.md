@@ -35,6 +35,14 @@ BANKCORE/
 └── .gitignore
 ```
 
+## Library (Auth)
+pacman -S mingw-w64-ucrt-x86_64-libsodium
+
+## Run On Terminal
+$sources = @(Get-ChildItem -Path .\src -Filter *.cpp | Select-Object -ExpandProperty FullName)
+
+& "C:\msys64\ucrt64\bin\g++.exe" -std=c++17 -Wall -Wextra -pedantic -Iinclude $sources -LC:\msys64\ucrt64\lib -lsodium -o BankCore.exe
+
 ## Requirements
 
 - GCC with C++17 support (GCC 8+ recommended; a current MSYS2 UCRT64 GCC is suitable)
@@ -49,20 +57,6 @@ g++ -std=c++17 -Wall -Wextra -pedantic -Iinclude src/*.cpp -o BankCore.exe
 .\BankCore.exe
 ```
 
-## Library (Auth)
-pacman -S mingw-w64-ucrt-x86_64-libsodium
-
-## Run On Terminal
-$sources = @(Get-ChildItem -Path .\src -Filter *.cpp | Select-Object -ExpandProperty FullName)
-
-& "C:\msys64\ucrt64\bin\g++.exe" `
-    -std=c++17 -Wall -Wextra -pedantic `
-    -Iinclude `
-    $sources `
-    -LC:\msys64\ucrt64\lib `
-    -lsodium `
-    -o BankCore.exe
-
 ## Build on Linux / macOS
 
 ```bash
@@ -74,7 +68,34 @@ g++ -std=c++17 -Wall -Wextra -pedantic -Iinclude src/*.cpp -o BankCore
 
 The terminal interface uses a premium navy-and-gold BANKCORE console theme with grouped menus for Customers, Accounts, Transactions, and Reports & Admin. ANSI colors are used where the terminal supports them; in terminals without ANSI color support, menu text and all functions remain usable.
 
-The redesign changes presentation only. Existing menu option numbers and banking operations are preserved.
+The menu now displays sequential option numbers (01–20) in grouped sections. The input handler maps these display numbers to the existing internal action IDs, so the banking operation implementations remain unchanged.
+
+### Current main-menu numbering (sequential)
+
+| Number | Action |
+|---:|---|
+| 01 | Register customer |
+| 02 | Find customer |
+| 03 | List customers |
+| 04 | Update customer |
+| 05 | Remove customer |
+| 06 | Open account |
+| 07 | List accounts |
+| 08 | Close account |
+| 09 | Freeze account |
+| 10 | Activate account |
+| 11 | Deposit |
+| 12 | Withdraw |
+| 13 | Transfer |
+| 14 | Transaction history |
+| 15 | Export account statement |
+| 16 | Daily report |
+| 17 | Backup data files |
+| 18 | Apply savings interest (3%) |
+| 19 | Account balance inquiry |
+| 20 | Customer financial summary |
+| 00 | Exit / Logout |
+
 
 ### Dependency: libsodium (Argon2id password hashing)
 
